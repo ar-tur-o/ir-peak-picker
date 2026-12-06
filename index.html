@@ -99,7 +99,8 @@
             </select>
           </label>
           <label :for="`scale-${currentAxis}`">Scale
-            <select :id="`scale-${currentAxis}`" v-model="session.axes[currentAxis].scale">
+            <select :id="`scale-${currentAxis}`" v-model="session.axes[currentAxis].scale" :class="{ unset: !session.axes[currentAxis].scale }">
+              <option :value="null" disabled>Choose…</option>
               <option v-for="option in SCALE_OPTIONS" :key="option.id" :value="option.id">{{ option.label }}</option>
             </select>
           </label>
@@ -112,11 +113,12 @@
             <span>{{ tickName(currentAxis, i) }}</span>
             <input :id="`tick-${currentAxis}-${i}`" type="number" step="any" inputmode="decimal"
                    v-model.number="tick.value" :disabled="!tickUsed(currentAxis, i)"
-                   :placeholder="tickUsed(currentAxis, i) ? placeholder(currentAxis, i) : 'Not needed'"
+                   :placeholder="tickUsed(currentAxis, i) ? placeholder(currentAxis, i) : 'Piecewise only'"
                    @focus="setActiveTick(currentAxis, i)">
           </label>
         </div>
-        <p v-if="!tickUsed(currentAxis, 1)" class="muted small-text">A {{ session.axes[currentAxis].scale === 'log' ? 'log' : 'linear' }} scale is fixed by two ticks, so the middle one is left out.</p>
+        <p v-if="['linear', 'log'].includes(session.axes[currentAxis].scale)" class="muted small-text">A {{ session.axes[currentAxis].scale === 'log' ? 'log' : 'linear' }} scale is fixed by two ticks, so the middle one is left out.</p>
+        <p v-if="!session.axes[currentAxis].scale" class="muted small-text">Pick the scale the axis is printed with. If the spacing between labels changes partway (often at 2000 cm⁻¹), choose piecewise linear.</p>
 
         <p class="status" :class="{ ok: models[currentAxis].ok && !fitLevel(currentAxis) }">{{ models[currentAxis].message }}</p>
         <div v-if="fitLevel(currentAxis)" class="fit-alert" :class="fitLevel(currentAxis)" role="alert">

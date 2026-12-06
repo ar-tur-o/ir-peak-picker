@@ -76,8 +76,8 @@ export function newSession() {
     image: null,        // { dataUrl, width, height, name }
     corners: null,      // { tl, tr, br, bl }, each { x, y } in image pixels
     axes: {
-      x: { unit: settings?.xUnit ?? DEFAULT_SETTINGS.xUnit, scale: 'auto', ticks: defaultTicks() },
-      y: { unit: settings?.yUnit ?? DEFAULT_SETTINGS.yUnit, scale: 'auto', ticks: defaultTicks() },
+      x: { unit: settings?.xUnit ?? DEFAULT_SETTINGS.xUnit, scale: null, ticks: defaultTicks() },  // scale: chosen by the user
+      y: { unit: settings?.yUnit ?? DEFAULT_SETTINGS.yUnit, scale: null, ticks: defaultTicks() },
     },
     baseline: null,     // anchors { id, u, v } in plot coordinates, once the Baseline step is visited
     points: [],         // peaks: { id, u, v, intensity, width, shoulder, split }
@@ -106,7 +106,12 @@ export async function restoreSaved() {
     const savedSettings = await storage.getItem('settings');
     if (savedSettings) Object.assign(settings, savedSettings);
     const savedSession = await storage.getItem('session');
-    if (savedSession) Object.assign(session, newSession(), savedSession);
+    if (savedSession) {
+      Object.assign(session, newSession(), savedSession);
+      // Older versions had an automatic "detect" scale; it was removed, so those axes
+      // need a scale chosen again.
+      for (const axis of Object.values(session.axes)) if (axis.scale === 'auto') axis.scale = null;
+    }
   } catch {
     ui.storageAvailable = false;
   }

@@ -4,33 +4,34 @@
 // A tick's `pos` is its plot coordinate along the axis (u for the horizontal axis,
 // v for the vertical axis), from 0 at one end of the frame to 1 at the other.
 //
-// Four scale settings:
+// Three scales, chosen by the user (there is no default, so no axis is calibrated
+// on a scale nobody picked):
 //   linear     value = a + b * pos                 (two ticks: the outer ones)
 //   log        log10(value) = a + b * pos          (two ticks: the outer ones)
 //   piecewise  straight segments between three ticks; the middle tick is the break point.
 //              Many IR spectra change scale at 2000 cm-1, which is neither linear nor log.
-//   auto       linear and log are both fitted to all three ticks (least squares), and the
-//              one whose ticks land closest to where the user put them wins.
 
 const { lusolve, multiply, transpose } = window.math;
 
 export const SCALE_OPTIONS = [
-  { id: 'auto', label: 'Detect (linear or log)' },
   { id: 'linear', label: 'Linear' },
   { id: 'log', label: 'Logarithmic' },
   { id: 'piecewise', label: 'Piecewise linear' },
 ];
 
-/** Linear and log scales are fixed by two points, so the middle tick isn't used. */
-export const usesMiddleTick = (scale) => scale === 'auto' || scale === 'piecewise';
+/** Only the piecewise scale uses the middle tick (as its break point). */
+export const usesMiddleTick = (scale) => scale === 'piecewise';
 
 /**
  * Fit an axis model to its ticks.
- * Returns { ok: false, message } when the ticks can't be used yet, otherwise
+ * Returns { ok: false, message } when the axis can't be used yet, otherwise
  * { ok: true, kind, error, toValue(pos), toPos(value), message }.
  * `error` is the worst tick's distance from where the model puts it, as a fraction of the axis.
  */
 export function fitAxis(allTicks, scale) {
+  if (!SCALE_OPTIONS.some((option) => option.id === scale)) {
+    return { ok: false, message: 'Choose the scale printed on this axis.' };
+  }
   const ticks = usesMiddleTick(scale) ? allTicks : [allTicks[0], allTicks[2]];
   const problem = findProblem(ticks);
   if (problem) return { ok: false, message: problem };
@@ -40,22 +41,11 @@ export function fitAxis(allTicks, scale) {
     .sort((a, b) => a.pos - b.pos);
 
   if (scale === 'piecewise') return piecewiseModel(sorted);
-
-  const allPositive = sorted.every((tick) => tick.value > 0);
-  const linear = fitLine(sorted, 'linear', (value) => value, (y) => y);
-  const log = allPositive ? fitLine(sorted, 'log', Math.log10, (y) => 10 ** y) : null;
-
-  if (scale === 'log' && !log) {
+  if (scale === 'linear') return fitLine(sorted, 'linear', (value) => value, (y) => y);
+  if (sorted.some((tick) => tick.value <= 0)) {
     return { ok: false, message: 'A log scale needs every tick value above zero.' };
   }
-
-  let model;
-  if (scale === 'linear') model = linear;
-  else if (scale === 'log') model = log;
-  else model = log && log.error < linear.error ? log : linear;
-
-  model.message = describe(model, scale, scale === 'auto' ? (model === linear ? log : linear) : null);
-  return model;
+  return fitLine(sorted, 'log', Math.log10, (y) => 10 ** y);
 }
 
 /**
@@ -71,7 +61,8 @@ function fitLine(ticks, kind, forward, inverse) {
   const toPos = (value) => (forward(value) - a) / b;
   const error = Math.max(...ticks.map((tick) => Math.abs(toPos(tick.value) - tick.pos)));
 
-  return { ok: true, kind, error, toValue: (pos) => inverse(a + b * pos), toPos };
+  const message = `${kind === 'log' ? 'Logarithmic' : 'Linear'}, set by the two outer ticks.`;
+  return { ok: true, kind, error, toValue: (pos) => inverse(a + b * pos), toPos, message };
 }
 
 /** Straight lines between neighbouring ticks, extended past the outer ticks. */
@@ -116,14 +107,6 @@ function findProblem(ticks) {
     return 'Spread the ticks out along the axis.';
   }
   return null;
-}
-
-function describe(model, scale, alternative) {
-  const name = model.kind === 'log' ? 'Logarithmic' : 'Linear';
-  if (scale !== 'auto') return `${name}, set by the two outer ticks.`;
-  let text = `Detected ${name.toLowerCase()}. Worst tick is ${percent(model.error)} of the axis off.`;
-  if (alternative) text += ` ${alternative.kind === 'log' ? 'Log' : 'Linear'} would be ${percent(alternative.error)}.`;
-  return text;
 }
 
 export const percent = (fraction) => `${(fraction * 100).toFixed(fraction < 0.01 ? 2 : 1)}%`;

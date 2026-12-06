@@ -95,6 +95,7 @@ label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .tick { grid-template-columns: 90px minmax(0, 1fr); align-items: center; padding: 2px 4px; border-radius: 6px; border-left: 3px solid transparent; }
 .tick.active { border-left-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
 .tick.unused { opacity: 0.45; }
+select.unset { color: var(--muted); border-color: var(--accent); }
 .tick.unused input { background: var(--soft); }
 .status { font-size: 13px; margin: 10px 0 0 !important; color: var(--muted); }
 .status.ok::before { content: '✓ '; color: var(--teal); }

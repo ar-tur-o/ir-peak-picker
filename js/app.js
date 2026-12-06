@@ -92,9 +92,7 @@ const App = {
       const model = models.value[axis];
       const how = `The worst tick is ${percent(model.error)} of the axis off`;
       if (level === 'block') return `${how}, above the ${settings.blockPercent}% limit set in Settings. Fix the ticks to continue.`;
-      return session.axes[axis].scale === 'auto'
-        ? `${how}. Neither linear nor log fits well: check the tick values, or switch to piecewise if the scale changes partway (often at 2000 cm⁻¹).`
-        : `${how}. Check the tick values and positions.`;
+      return `${how}. Check the tick values and positions.`;
     }
 
     const axisReady = (axis) => models.value[axis].ok && fitLevel(axis) !== 'block';

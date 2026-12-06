@@ -511,6 +511,8 @@ const App = {
     const zoomPercent = computed(() => `${Math.round(ui.zoom * 100)}%`);
     const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
     const hasCanvas = computed(() => !!session.image && !['import', 'export'].includes(session.step));
+    // Matches PlotCanvas.rulersVisible: rulers are drawn while editing baseline anchors or peaks.
+    const rulersShown = computed(() => settings.showRulers && ['baseline', 'peaks'].includes(session.step));
 
     // Keep the current tab in view when the tab row scrolls.
     watch(() => session.step, () => nextTick(() => {
@@ -589,7 +591,7 @@ const App = {
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
-      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, toggleSidebar, hasCanvas, answerConfirm,
+      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, toggleSidebar, hasCanvas, rulersShown, answerConfirm,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, setExportContent, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitLevel, fitWarning,

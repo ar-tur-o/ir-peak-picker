@@ -648,7 +648,7 @@ export class PlotCanvas {
     context.moveTo(0, size / 2); context.lineTo(size, size / 2);
     context.stroke();
 
-    // Sit in the top corner away from the pointer.
+    // Sit in the bottom corner away from the pointer (the toolbar is top right).
     const bounds = this.container.getBoundingClientRect();
     const pointerOnRight = event.clientX - bounds.left > bounds.width / 2;
     canvas.style.left = pointerOnRight ? '12px' : '';

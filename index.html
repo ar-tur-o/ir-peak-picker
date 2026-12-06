@@ -51,7 +51,7 @@
       </div>
 
       <!-- Canvas toolbar: undo, zoom, sidebar -->
-      <div v-cloak v-if="hasCanvas" class="canvas-tools" role="toolbar" aria-label="Canvas">
+      <div v-cloak v-if="hasCanvas" class="canvas-tools" :class="{ 'below-ruler': rulersShown }" role="toolbar" aria-label="Canvas">
         <button class="tool" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!activeHistory?.canUndo" @click="undo">↶</button>
         <button class="tool" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!activeHistory?.canRedo" @click="redo">↷</button>
         <span class="tool-gap"></span>

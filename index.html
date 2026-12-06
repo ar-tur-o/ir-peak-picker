@@ -14,7 +14,7 @@
 <div id="app" class="app">
   <header class="bar">
     <h1>IR Peak Picker</h1>
-    <nav class="steps" aria-label="Steps" v-cloak>
+    <nav class="steps" aria-label="Steps" v-cloak @wheel="scrollTabs">
       <button v-for="(step, i) in STEPS" :key="step.id" class="step"
               :class="{ current: session.step === step.id }" :disabled="!canEnter(step.id)"
               :aria-current="session.step === step.id ? 'step' : null" @click="goTo(step.id)">
@@ -56,8 +56,11 @@
         <button class="tool" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!activeHistory?.canRedo" @click="redo">↷</button>
         <span class="tool-gap"></span>
         <button class="tool" title="Zoom out (−)" aria-label="Zoom out" @click="zoomOut">−</button>
-        <button class="tool zoom-level" title="Fit to view (0)" @click="fit">{{ zoomPercent }}</button>
+        <span class="zoom-level" aria-live="polite">{{ zoomPercent }}</span>
         <button class="tool" title="Zoom in (+)" aria-label="Zoom in" @click="zoomIn">+</button>
+        <button class="tool" title="Recenter: fit the plot to the view (0)" aria-label="Recenter" @click="fit">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg>
+        </button>
         <span class="tool-gap"></span>
         <button class="tool" :class="{ on: settings.sidebarOpen }" :title="`${settings.sidebarOpen ? 'Hide' : 'Show'} sidebar (Ctrl+\\)`"
                 :aria-label="`${settings.sidebarOpen ? 'Hide' : 'Show'} sidebar`" :aria-pressed="settings.sidebarOpen" @click="toggleSidebar">

@@ -509,6 +509,15 @@ const App = {
     const zoomIn = () => plotCanvas?.zoomBy(1.25);
     const zoomOut = () => plotCanvas?.zoomBy(0.8);
     const zoomPercent = computed(() => `${Math.round(ui.zoom * 100)}%`);
+
+    // A vertical mouse wheel over the tab bar scrolls it sideways, since it only scrolls that way.
+    function scrollTabs(event) {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;  // trackpads already scroll sideways
+      const tabs = event.currentTarget;
+      if (tabs.scrollWidth <= tabs.clientWidth) return;
+      event.preventDefault();
+      tabs.scrollLeft += event.deltaY;
+    }
     const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
     const hasCanvas = computed(() => !!session.image && !['import', 'export'].includes(session.step));
     // Matches PlotCanvas.rulersVisible: rulers are drawn while editing baseline anchors or peaks.
@@ -591,7 +600,7 @@ const App = {
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
-      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, toggleSidebar, hasCanvas, rulersShown, answerConfirm,
+      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown, answerConfirm,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, setExportContent, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitLevel, fitWarning,

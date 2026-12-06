@@ -69,7 +69,7 @@ body.resizing .canvas-host { pointer-events: none; }
 .canvas-tools { position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .tool { min-height: 32px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font-size: 16px; line-height: 1; display: inline-grid; place-items: center; }
 .tool:hover:not(:disabled) { background: var(--soft); }
-.tool.zoom-level { font-family: var(--mono); font-size: 12px; min-width: 52px; }
+.zoom-level { font-family: var(--mono); font-size: 12px; min-width: 44px; text-align: center; color: var(--muted); }
 .canvas-tools.below-ruler { top: 36px; }  /* clear the top ruler */
 .tool-gap { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--line); }
 .grab-chip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }

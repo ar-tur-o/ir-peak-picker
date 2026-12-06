@@ -24,7 +24,8 @@ Designed to work on a laptop trackpad as well as with a mouse.
 | Action | Control |
 |---|---|
 | Pan | Scroll / two-finger scroll, Space+drag, or middle-drag |
-| Zoom | Pinch, Ctrl+scroll, `+` / `−`, or the toolbar; `0` fits the view |
+| Zoom | Pinch, Ctrl+scroll, `+` / `−`, or the toolbar |
+| Recenter (fit the plot to the view) | `0` or the toolbar |
 | Add a peak or baseline anchor | Double-click (or right-click) on empty space |
 | Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |

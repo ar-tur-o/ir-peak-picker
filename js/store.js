@@ -56,6 +56,8 @@ const DEFAULT_SETTINGS = {
   blockEnabled: false,    // refuse to continue past an axis whose fit is worse than blockPercent
   blockPercent: 5,
   sidebarWidth: 400,
+  // Peak columns included in CSV and Markdown exports
+  exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true },
 };
 
 export const settings = reactive({ ...DEFAULT_SETTINGS });
@@ -105,7 +107,12 @@ export function resetSession() {
 export async function restoreSaved() {
   try {
     const savedSettings = await storage.getItem('settings');
-    if (savedSettings) Object.assign(settings, savedSettings);
+    if (savedSettings) {
+      // Merge nested defaults too, so options added in later versions get their defaults.
+      Object.assign(settings, savedSettings, {
+        exportColumns: { ...DEFAULT_SETTINGS.exportColumns, ...savedSettings.exportColumns },
+      });
+    }
     const savedSession = await storage.getItem('session');
     if (savedSession) {
       Object.assign(session, newSession(), savedSession);

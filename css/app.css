@@ -150,6 +150,9 @@ table.peaks { width: 100%; border-collapse: collapse; font-size: 14px; border-bo
 .segmented.wide { display: flex; margin: 4px 0 12px; }
 .segmented.wide button { flex: 1; min-height: 36px; font-size: 14px; }
 .stack-buttons { display: grid; gap: 4px; }
+.columns { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 4px; margin: 0 0 12px; }
+.columns legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+.columns label.check { margin-bottom: 4px; }
 
 /* Export tab: the preview fills the main area */
 .export-view { position: absolute; inset: 0; overflow: auto; padding: 24px; background: var(--bed); }

@@ -266,6 +266,13 @@
           <template v-else-if="exportFormat === 'csv'"> Units are written in plain ASCII (cm^-1) so spreadsheets read them correctly.</template>
           <template v-else> The usual journal form: intensity (s, m, w), then width (br, sharp), then sh for shoulder and split.</template>
         </p>
+        <fieldset v-if="exportContent === 'peaks' && exportFormat !== 'report'" class="columns">
+          <legend>Columns</legend>
+          <label v-for="column in EXPORT_COLUMNS" :key="column.key" class="check" :for="`col-${column.key}`">
+            <input :id="`col-${column.key}`" type="checkbox" v-model="settings.exportColumns[column.key]" :disabled="isLastColumn(column.key)">
+            {{ column.label }}
+          </label>
+        </fieldset>
         <div class="stack-buttons">
           <button class="primary block" @click="copyExport">Copy to clipboard</button>
           <button v-if="canDownload" class="ghost block" :title="exportFilename" @click="downloadExport">Download .{{ exportExtension }}</button>

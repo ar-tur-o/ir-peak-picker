@@ -13,7 +13,7 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labelled ticks and type their values. There is no default scale: each axis must be set explicitly. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
 4. **Baseline:** place anchor points along the spectrum's baseline.
 5. **Peaks:** right-click to add a peak; select, drag or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once.
-6. **Export:** CSV, an aligned Markdown table, or a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`. The baseline anchors can be exported too.
+6. **Export:** CSV, an aligned Markdown table, or a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`. For CSV and Markdown, each column can be switched on or off. The baseline anchors can be exported too.
 
 Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, fit thresholds and display options are set in Settings.
 

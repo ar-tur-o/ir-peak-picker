@@ -402,25 +402,36 @@ const App = {
         };
       }
 
+      // Each peak column: its title, alignment and how to print a row. Only the columns
+      // switched on in the Export tab are included.
+      const columns = [
+        { key: 'x', title: xTitle, align: 'right', cell: (row) => formatX(row.x) },
+        { key: 'y', title: yTitle, align: 'right', cell: (row) => formatY(row.y) },
+        { key: 'baseline', title: `Baseline (${unitText(yUnit.value)})`, align: 'right', cell: (row) => (row.baseline === null ? '' : formatY(row.baseline)) },
+        { key: 'intensity', title: 'Intensity', align: 'left', cell: (row) => INTENSITIES.find((i) => i.id === row.intensity)?.label ?? '' },
+        { key: 'width', title: 'Width', align: 'left', cell: (row) => row.width || '' },
+        { key: 'notes', title: 'Notes', align: 'left', cell: notesText },
+      ].filter((column) => settings.exportColumns[column.key]);
+
       return {
-        columns: [
-          { title: xTitle, align: 'right' },
-          { title: yTitle, align: 'right' },
-          { title: `Baseline (${unitText(yUnit.value)})`, align: 'right' },
-          { title: 'Intensity', align: 'left' },
-          { title: 'Width', align: 'left' },
-          { title: 'Notes', align: 'left' },
-        ],
-        rows: rows.value.map((row) => [
-          formatX(row.x),
-          formatY(row.y),
-          row.baseline === null ? '' : formatY(row.baseline),
-          INTENSITIES.find((i) => i.id === row.intensity)?.label ?? '',
-          row.width || '',
-          notesText(row),
-        ]),
+        columns,
+        rows: rows.value.map((row) => columns.map((column) => column.cell(row))),
       };
     }
+
+    /** The peak columns that can be switched on and off, for the Export tab. */
+    const EXPORT_COLUMNS = computed(() => [
+      { key: 'x', label: `${xUnit.value.quantity} (${xUnit.value.label})` },
+      { key: 'y', label: `${yUnit.value.quantity} (${yUnit.value.label})` },
+      { key: 'baseline', label: 'Baseline' },
+      { key: 'intensity', label: 'Intensity' },
+      { key: 'width', label: 'Width' },
+      { key: 'notes', label: 'Notes' },
+    ]);
+
+    /** True for the only column still switched on, which can't be switched off. */
+    const isLastColumn = (key) =>
+      settings.exportColumns[key] && Object.values(settings.exportColumns).filter(Boolean).length === 1;
 
     const exportText = computed(() => {
       if (exportFormat.value === 'report') {
@@ -565,6 +576,7 @@ const App = {
       // actions
       goTo, canEnter, onFileChosen, onDrop, useSample, fit, answerConfirm,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, setExportContent, sortBy, sortMark, undo, redo,
+      EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitLevel, fitWarning,
       formatX, formatY, copyExport, downloadExport, openSettings, closeSettings, startResize, resetSidebar,
       setActiveTick: (axis, index) => { ui.activeTick = { axis, index }; },

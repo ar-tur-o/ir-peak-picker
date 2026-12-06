@@ -19,11 +19,11 @@ const LABEL_GAP = { x: 10, y: 6 }; // minimum free space between ruler labels, i
 export function drawRulersAndGuides(layer, view, models, points, settings, colors) {
   const screen = screenMapping(view);
 
-  if (settings.showSelectionGuides) {
+  if (settings.showGuides) {
     for (const point of points) drawCrossLines(layer, view, screen.fromPlot(point), { stroke: colors.accent, opacity: 0.5 });
   }
   const hover = insideView(view) ? view.hover : null;
-  if (hover && settings.showCursorGuides) {
+  if (hover && settings.showGuides) {
     drawCrossLines(layer, view, hover, { stroke: colors.teal, opacity: 0.8, dash: [4, 4] });
   }
 

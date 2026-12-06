@@ -7,7 +7,7 @@
 // Controls (laid out for trackpads as much as mice)
 //   Click                    select; Shift/Ctrl+click adds to the selection
 //   Drag                     move a handle, tick or the selected items; on empty space, select with a box
-//   Double-click / right-click   add a peak (Peaks step) or a baseline anchor (Baseline step)
+//   Double-click                 add a peak (Peaks step) or a baseline anchor (Baseline step)
 //   G                        grab: the selection follows the pointer; click or Enter drops, Esc cancels
 //   Scroll / two fingers     pan (Shift+scroll pans sideways)
 //   Pinch / Ctrl+scroll      zoom around the pointer; also + and -, and 0 to fit
@@ -411,10 +411,6 @@ export class PlotCanvas {
       return;
     }
 
-    if (evt.button === 2) {
-      if (this.editsItems()) this.actions.addItem(viewToPlot(this.background.layout, at.x, at.y));
-      return;
-    }
     if (evt.button !== 0) return;
 
     if (kind === 'corner') {

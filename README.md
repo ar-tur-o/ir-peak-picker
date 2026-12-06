@@ -15,7 +15,7 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once.
 6. **Export:** CSV, an aligned Markdown table, or a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak.
 
-Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, fit thresholds and display options are set in Settings.
+Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, intensity thresholds and display options are set in Settings.
 
 ## Controls
 
@@ -26,7 +26,7 @@ Designed to work on a laptop trackpad as well as with a mouse.
 | Pan | Scroll / two-finger scroll, Space+drag, or middle-drag |
 | Zoom | Pinch, Ctrl+scroll, `+` / `−`, or the toolbar |
 | Recenter (fit the plot to the view) | `0` or the toolbar |
-| Add a peak or baseline anchor | Double-click (or right-click) on empty space |
+| Add a peak or baseline anchor | Double-click on empty space |
 | Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
 | Delete | Delete or Backspace |
@@ -36,7 +36,7 @@ Designed to work on a laptop trackpad as well as with a mouse.
 ## How values are calculated
 
 - **Frame:** a homography (3×3 projective matrix) maps the unit square onto the four marked corners. Peaks are stored as plot coordinates (0–1 on each axis), so changing the calibration updates every value.
-- **Axes:** linear and log scales are set by the two outer ticks. The middle check tick isn't used in the fit: its distance from where the chosen scale puts it, as a percentage of the axis length, is reported, and a warning or block triggers above configurable limits. Piecewise linear uses three ticks, with the middle one as the break point.
+- **Axes:** linear and log scales are set by the two outer ticks. The middle check tick isn't used in the fit: its distance from where the chosen scale puts it, as a percentage of the axis length, is reported, with a warning above 1.5%. Piecewise linear uses three ticks, with the middle one as the break point.
 - **Intensity:** absorbance above the baseline, `A = log10(T_baseline / T_peak)`, relative to the strongest peak. Strong is ≥ 50% and weak < 20% by default; both thresholds are adjustable.
 
 ## Running it

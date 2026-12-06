@@ -83,7 +83,7 @@
           <li><b>Frame</b> the plot by dragging four handles onto its corners. Skewed or rotated scans get straightened.</li>
           <li><b>Calibrate</b> the X axis, then the Y axis, from labelled ticks. The app checks how well each scale fits.</li>
           <li><b>Mark the baseline</b>, which peak intensities are measured from.</li>
-          <li><b>Pick peaks</b> with a right-click, describe them, then <b>export</b> as CSV, Markdown or a report line.</li>
+          <li><b>Pick peaks</b> with a double-click, describe them, then <b>export</b> as CSV, Markdown or a report line.</li>
         </ol>
       </section>
 
@@ -134,9 +134,9 @@
         </p>
         <p v-if="!session.axes[currentAxis].scale" class="muted small-text">Pick the scale the axis is printed with. If the spacing between labels changes partway (often at 2000 cm⁻¹), choose piecewise linear.</p>
 
-        <p class="status" :class="{ ok: models[currentAxis].ok && !fitLevel(currentAxis) }">{{ models[currentAxis].message }}</p>
-        <div v-if="fitLevel(currentAxis)" class="fit-alert" :class="fitLevel(currentAxis)" role="alert">
-          <b>{{ fitLevel(currentAxis) === 'block' ? 'Fit too poor to continue' : 'Poor fit' }}</b>
+        <p class="status" :class="{ ok: models[currentAxis].ok && !fitWarning(currentAxis) }">{{ models[currentAxis].message }}</p>
+        <div v-if="fitWarning(currentAxis)" class="fit-alert" role="alert">
+          <b>Poor fit</b>
           {{ fitWarning(currentAxis) }}
         </div>
 
@@ -152,12 +152,11 @@
         <p class="note">Drag the squares onto the spectrum's baseline, the level it returns to between bands. <b>Right-click</b> to add an anchor where the baseline bends. The line is straight between anchors and flat beyond the outer ones.</p>
         <p class="hint"><b>Double-click</b> to add an anchor. <b>Click</b> to select; Shift+click or drag a box for more. <b>Drag</b> or press <b>G</b> to move. <b>Delete</b> removes.</p>
         <table class="peaks anchors" v-if="session.baseline?.length">
-          <thead><tr><th>{{ xUnit.quantity }} ({{ xUnit.label }})</th><th>{{ yUnit.label }}</th><th><span class="visually-hidden">Delete</span></th></tr></thead>
+          <thead><tr><th>{{ xUnit.quantity }} ({{ xUnit.label }})</th><th>{{ yUnit.label }}</th></tr></thead>
           <tbody>
             <tr v-for="anchor in baselineRows" :key="anchor.id" :class="{ selected: isSelected(anchor.id) }" @click="clickRow(anchor.id, $event)">
               <td class="num">{{ formatX(anchor.x) }}</td>
               <td class="num">{{ formatY(anchor.y) }}</td>
-              <td class="del"><button class="remove" :aria-label="`Delete anchor at ${formatX(anchor.x)}`" @click.stop="deleteItems([anchor.id])">×</button></td>
             </tr>
           </tbody>
         </table>
@@ -171,7 +170,7 @@
         <div class="panel-head">
           <h2>Peaks <span class="count">{{ session.points.length }}</span></h2>
         </div>
-        <p class="hint"><b>Double-click</b> (or right-click) to add. <b>Click</b> to select; Shift+click or drag a box on the graph for more. In the list, <b>Ctrl+click</b> adds a row and <b>Shift+click</b> selects a range. <b>Drag</b> or press <b>G</b> to move: click or Enter drops, Esc cancels. <b>Delete</b> removes.</p>
+        <p class="hint"><b>Double-click</b> to add. <b>Click</b> to select; Shift+click or drag a box on the graph for more. In the list, <b>Ctrl+click</b> adds a row and <b>Shift+click</b> selects a range. <b>Drag</b> or press <b>G</b> to move: click or Enter drops, Esc cancels. <b>Delete</b> removes.</p>
         <p v-if="!session.baseline?.length" class="muted small-text">Intensity is rated automatically once a <button class="link" @click="goTo('baseline')">baseline</button> is marked.</p>
 
         <table class="peaks">
@@ -182,7 +181,6 @@
               <th class="text" title="Intensity: strong, medium or weak. 'auto' is worked out from the baseline.">Int.</th>
               <th class="text">Width</th>
               <th class="text" title="Shoulder / split (doublet)">Notes</th>
-              <th><span class="visually-hidden">Delete</span></th>
             </tr>
           </thead>
           <tbody>
@@ -206,7 +204,6 @@
                 <button class="flag" :class="{ on: row.shoulder }" :aria-pressed="row.shoulder" title="Shoulder" @click="setPeakField(row.id, 'shoulder', !row.shoulder)">sh</button>
                 <button class="flag" :class="{ on: row.split }" :aria-pressed="row.split" title="Split (doublet)" @click="setPeakField(row.id, 'split', !row.split)">split</button>
               </td>
-              <td class="del"><button class="remove" :aria-label="`Delete peak at ${formatX(row.x)}`" @click.stop="deleteItems([row.id])">×</button></td>
             </tr>
             <tr v-if="!rows.length"><td colspan="6" class="empty">No peaks yet. Right-click on the spectrum to add one.</td></tr>
           </tbody>
@@ -216,7 +213,7 @@
         <div class="bulk" v-if="selectedPoints.length">
           <div class="bulk-head">
             <b>{{ selectedPoints.length }} selected</b>
-            <button class="ghost small" @click="deleteItems(ui.selection)">Delete</button>
+            <span class="muted small-text">Delete key removes</span>
           </div>
           <div class="bulk-row">
             <label for="bulk-intensity">Intensity
@@ -242,7 +239,7 @@
             </div>
           </div>
         </div>
-        <button class="primary block" :disabled="!rows.length" @click="goTo('export')">Export {{ rows.length }} {{ rows.length === 1 ? 'peak' : 'peaks' }}</button>
+        <button class="primary block" :disabled="!rows.length" @click="goTo('export')">Export →</button>
       </section>
 
       <!-- Step 7: Export -->
@@ -313,16 +310,6 @@
         <input id="set-check-tick" type="checkbox" v-model="settings.checkTick"> Check linear and log axes with a middle tick
       </label>
       <p class="muted small-text">The check tick catches a wrongly chosen scale. Piecewise axes always use the middle tick as their break point.</p>
-      <label for="set-warn">Warn when the check tick is more than this far off (% of the axis)
-        <input id="set-warn" type="number" min="0" step="0.1" v-model.number="settings.warnPercent">
-      </label>
-      <label class="check" for="set-popup">
-        <input id="set-popup" type="checkbox" v-model="settings.warnPopup"> Ask before continuing past a poorly fitting axis
-      </label>
-      <label class="check" for="set-block">
-        <input id="set-block" type="checkbox" v-model="settings.blockEnabled"> Don't allow continuing above
-        <input id="set-block-pct" class="inline-number" type="number" min="0" step="0.5" v-model.number="settings.blockPercent" :disabled="!settings.blockEnabled" aria-label="Block limit in percent">%
-      </label>
 
       <h3>Peak intensity</h3>
       <p class="muted small-text">Measured as absorbance above the baseline, as a share of the strongest peak.</p>
@@ -341,25 +328,13 @@
       </label>
       <label class="check" for="set-labels"><input id="set-labels" type="checkbox" v-model="settings.showLabels"> Label peaks on the graph</label>
       <label class="check" for="set-rulers"><input id="set-rulers" type="checkbox" v-model="settings.showRulers"> Rulers</label>
-      <label class="check" for="set-cursor"><input id="set-cursor" type="checkbox" v-model="settings.showCursorGuides"> Guides through the cursor</label>
-      <label class="check" for="set-selguides"><input id="set-selguides" type="checkbox" v-model="settings.showSelectionGuides"> Guides through selected peaks</label>
+      <label class="check" for="set-guides"><input id="set-guides" type="checkbox" v-model="settings.showGuides"> Guides through the cursor and selected points</label>
       <label class="check" for="set-baseline"><input id="set-baseline" type="checkbox" v-model="settings.showBaselineInPeaks"> Show the baseline while picking peaks</label>
 
       <button class="primary block" type="submit">Done</button>
     </form>
   </dialog>
 
-  <!-- Poor-fit confirmation -->
-  <dialog ref="confirmDialog" class="modal" v-cloak @cancel.prevent="answerConfirm(false)">
-    <h2>{{ confirmState.title }}</h2>
-    <ul class="confirm-items"><li v-for="item in confirmState.items" :key="item">{{ item }}</li></ul>
-    <p>{{ confirmState.message }}</p>
-    <p class="muted small-text">You can turn this question off in Settings.</p>
-    <div class="pair">
-      <button class="ghost" @click="answerConfirm(false)">{{ confirmState.cancelLabel }}</button>
-      <button class="primary" @click="answerConfirm(true)">{{ confirmState.confirmLabel }}</button>
-    </div>
-  </dialog>
 
   <div v-if="ui.toast" class="toast" role="status" v-cloak>{{ ui.toast }}</div>
 </div>

@@ -23,7 +23,6 @@ export const stepIndex = (id) => STEPS.findIndex((step) => step.id === id);
 export const X_UNITS = [
   { id: 'cm-1', label: 'cm⁻¹', ascii: 'cm^-1', quantity: 'Wavenumber' },
   { id: 'um', label: 'µm', ascii: 'um', quantity: 'Wavelength' },
-  { id: 'nm', label: 'nm', ascii: 'nm', quantity: 'Wavelength' },
 ];
 
 export const Y_UNITS = [
@@ -41,20 +40,14 @@ const DEFAULT_SETTINGS = {
   xDecimals: 0,
   yDecimals: 1,
   showLabels: true,
-  // Rulers and guides (Peaks step)
+  // Rulers and guides (Baseline and Peaks steps)
   showRulers: true,
-  showCursorGuides: true,
-  showSelectionGuides: true,
+  showGuides: true,         // through the cursor and the selected points
   showBaselineInPeaks: true,
   // Automatic intensity, as a share of the strongest peak's absorbance above the baseline
   strongPercent: 50,
   weakPercent: 20,
-  // Poor-fit handling during calibration
   checkTick: true,        // linear and log axes take a middle tick that checks the chosen scale
-  warnPercent: 1.5,       // a check tick further off than this (% of the axis) counts as a poor fit
-  warnPopup: true,        // ask before leaving an axis step with a poor fit
-  blockEnabled: false,    // refuse to continue past an axis whose fit is worse than blockPercent
-  blockPercent: 5,
   sidebarWidth: 400,
   sidebarOpen: true,
   // Peak columns included in CSV and Markdown exports
@@ -111,10 +104,12 @@ export async function restoreSaved() {
   try {
     const savedSettings = await storage.getItem('settings');
     if (savedSettings) {
-      // Merge nested defaults too, so options added in later versions get their defaults.
-      Object.assign(settings, savedSettings, {
-        exportColumns: { ...DEFAULT_SETTINGS.exportColumns, ...savedSettings.exportColumns },
-      });
+      // Keep only settings this version knows; nested defaults are merged so options
+      // added in later versions get their defaults.
+      for (const key of Object.keys(DEFAULT_SETTINGS)) if (key in savedSettings) settings[key] = savedSettings[key];
+      settings.exportColumns = { ...DEFAULT_SETTINGS.exportColumns, ...savedSettings.exportColumns };
+      if (savedSettings.showCursorGuides === false && savedSettings.showSelectionGuides === false) settings.showGuides = false;
+      if (!X_UNITS.some((unit) => unit.id === settings.xUnit)) settings.xUnit = DEFAULT_SETTINGS.xUnit;
     }
     const savedSession = await storage.getItem('session');
     if (savedSession) {
@@ -122,6 +117,11 @@ export async function restoreSaved() {
       // Older versions had an automatic "detect" scale; it was removed, so those axes
       // need a scale chosen again.
       for (const axis of Object.values(session.axes)) if (axis.scale === 'auto') axis.scale = null;
+      // nm was removed as an x unit; the same ticks in µm are a thousand times smaller.
+      if (session.axes.x.unit === 'nm') {
+        session.axes.x.unit = 'um';
+        for (const tick of session.axes.x.ticks) if (tick.value !== null) tick.value /= 1000;
+      }
     }
   } catch {
     ui.storageAvailable = false;

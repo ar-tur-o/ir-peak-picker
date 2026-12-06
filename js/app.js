@@ -13,6 +13,9 @@ import { toCSV, toMarkdown, toReport } from './export.js';
 import { baselineAt, toAbsorbance, classifyIntensity, descriptorList, INTENSITIES, WIDTHS } from './baseline.js';
 import { makeSampleSpectrum } from './sample.js';
 
+// A check tick further off than this (% of the axis length) gets a poor-fit warning.
+const WARN_PERCENT = 1.5;
+
 const { createApp, computed, ref, reactive, watch, onMounted, nextTick } = window.Vue;
 
 const App = {
@@ -22,7 +25,6 @@ const App = {
     const loupe = ref(null);
     const fileInput = ref(null);
     const settingsDialog = ref(null);
-    const confirmDialog = ref(null);
 
     const dragOver = ref(false);
     const busy = ref('');
@@ -76,26 +78,15 @@ const App = {
     const frameError = computed(() => (session.corners ? frameProblem(session.corners) : null));
     const currentAxis = computed(() => STEPS[stepIndex(session.step)]?.axis ?? null);
 
-    /** How good is an axis' fit? null when fine (or not calibrated yet), else 'warn' or 'block'. */
-    function fitLevel(axis) {
-      const model = models.value[axis];
-      if (!model.ok) return null;
-      const off = model.error * 100;
-      if (settings.blockEnabled && off > settings.blockPercent) return 'block';
-      if (off > settings.warnPercent) return 'warn';
-      return null;
-    }
-
+    /** A warning when an axis' check tick is off by more than WARN_PERCENT, else ''. */
     function fitWarning(axis) {
-      const level = fitLevel(axis);
-      if (!level) return '';
       const model = models.value[axis];
-      const how = `The check tick is ${percent(model.error)} of the axis away from where a ${model.kind === 'log' ? 'log' : 'linear'} scale puts it`;
-      if (level === 'block') return `${how}, above the ${settings.blockPercent}% limit set in Settings. Fix the ticks to continue.`;
-      return `${how}. The scale may be the wrong choice (piecewise if the label spacing changes partway, often at 2000 cm⁻¹), or a tick may be misplaced or mistyped.`;
+      if (!model.ok || model.error * 100 <= WARN_PERCENT) return '';
+      return `The check tick is ${percent(model.error)} of the axis away from where a ${model.kind === 'log' ? 'log' : 'linear'} scale puts it. `
+        + 'The scale may be the wrong choice (piecewise if the label spacing changes partway, often at 2000 cm⁻¹), or a tick may be misplaced or mistyped.';
     }
 
-    const axisReady = (axis) => models.value[axis].ok && fitLevel(axis) !== 'block';
+    const axisReady = (axis) => models.value[axis].ok;
 
     const canEnter = (step) => {
       const framed = !!session.image && !frameError.value;
@@ -158,33 +149,14 @@ const App = {
     // -----------------------------------------------------------------------
     // Steps
 
-    async function goTo(step) {
+    function goTo(step) {
       if (!canEnter(step)) return;
-      if (!(await confirmPoorFits(session.step, step))) return;
       if (step !== session.step) ui.selection = [];
       if (step === 'baseline' && !session.baseline) createDefaultBaseline();
       // These steps can't be used without the sidebar, so it opens for them.
       if (['xaxis', 'yaxis', 'export'].includes(step)) settings.sidebarOpen = true;
       session.step = step;
       showStep();
-    }
-
-    /**
-     * Moving forward past an axis step with a poor fit asks first (unless turned off in
-     * Settings). Resolves true to go ahead.
-     */
-    async function confirmPoorFits(from, to) {
-      if (!settings.warnPopup) return true;
-      const passed = STEPS.slice(stepIndex(from), stepIndex(to)).filter((step) => step.axis);
-      const poor = passed.filter((step) => fitLevel(step.axis) === 'warn');
-      if (!poor.length) return true;
-      return askToConfirm({
-        title: poor.length > 1 ? 'Both axes fit poorly' : `The ${poor[0].label} fits poorly`,
-        items: poor.map((step) => `${step.label}: check tick ${percent(models.value[step.axis].error)} of the axis off.`),
-        message: 'Peak values will be off by about as much. You can go back and adjust the ticks, or continue anyway.',
-        confirmLabel: 'Continue anyway',
-        cancelLabel: 'Go back',
-      });
     }
 
     function showStep() {
@@ -208,23 +180,6 @@ const App = {
       if (rectified?.key === key) return;
       const layout = rectifiedLayout(session.corners, settings.marginPercent / 100);
       rectified = { key, layout, canvas: rectifyImage(sourceImage, session.corners, layout) };
-    }
-
-    // -----------------------------------------------------------------------
-    // Confirmation popup
-
-    const confirmState = reactive({ title: '', message: '', items: [], confirmLabel: 'OK', cancelLabel: 'Cancel', resolve: null });
-
-    function askToConfirm(options) {
-      Object.assign(confirmState, options);
-      confirmDialog.value.showModal();
-      return new Promise((resolve) => { confirmState.resolve = resolve; });
-    }
-
-    function answerConfirm(answer) {
-      confirmDialog.value.close();
-      confirmState.resolve?.(answer);
-      confirmState.resolve = null;
     }
 
     // -----------------------------------------------------------------------
@@ -380,7 +335,7 @@ const App = {
     const axisQuantity = (axis) => (axis === 'x' ? xUnit.value.quantity : yUnit.value.quantity);
     const placeholder = (axis, index) => {
       const examples = axis === 'x'
-        ? { 'cm-1': [4000, 2000, 400], um: [2.5, 5, 25], nm: [2500, 5000, 25000] }[session.axes.x.unit]
+        ? { 'cm-1': [4000, 2000, 400], um: [2.5, 5, 25] }[session.axes.x.unit]
         : { pctT: [0, 50, 100], T: [0, 0.5, 1], A: [0, 1, 2] }[session.axes.y.unit];
       return `e.g. ${examples[index]}`;
     };
@@ -523,7 +478,7 @@ const App = {
 
     window.addEventListener('keydown', (event) => {
       const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName);
-      if (typing || settingsDialog.value?.open || confirmDialog.value?.open || ui.grabbing) return;
+      if (typing || settingsDialog.value?.open || ui.grabbing) return;
       const command = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       if (command && event.key === '\\') { event.preventDefault(); return toggleSidebar(); }
@@ -578,18 +533,18 @@ const App = {
 
     return {
       // refs
-      canvasHost, loupe, fileInput, settingsDialog, confirmDialog,
+      canvasHost, loupe, fileInput, settingsDialog,
       // state
       session, settings, ui, models, rows, baselineRows, busy, dragOver, frameError, exportFormat, exportText,
-      exportFilename, exportExtension, canDownload, xUnit, yUnit, calibrated, currentAxis, confirmState,
+      exportFilename, exportExtension, canDownload, xUnit, yUnit, calibrated, currentAxis,
       activeHistory,
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
-      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown, answerConfirm,
+      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
-      tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitLevel, fitWarning,
+      tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,
       formatX, formatY, copyExport, downloadExport, openSettings, closeSettings, startResize, resetSidebar,
       setActiveTick: (axis, index) => { ui.activeTick = { axis, index }; },
     };

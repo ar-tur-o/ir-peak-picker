@@ -35,9 +35,10 @@ const App = {
     let rectified = null;   // { key, layout, canvas } – the straightened plot, cached
 
     // -----------------------------------------------------------------------
-    // Undo / redo: one history per axis, one for the baseline and one for the peaks.
+    // Undo / redo: one history each for the frame, each axis, the baseline and the peaks.
 
     const histories = {
+      frame: new History({ read: () => JSON.stringify(session.corners), write: (json) => { session.corners = JSON.parse(json); } }),
       x: new History({ read: () => JSON.stringify(session.axes.x), write: (json) => { session.axes.x = JSON.parse(json); } }),
       y: new History({ read: () => JSON.stringify(session.axes.y), write: (json) => { session.axes.y = JSON.parse(json); } }),
       baseline: new History({ read: () => JSON.stringify(session.baseline), write: (json) => { session.baseline = JSON.parse(json); } }),
@@ -51,7 +52,7 @@ const App = {
     }
 
     const activeHistory = computed(() =>
-      ({ xaxis: histories.x, yaxis: histories.y, baseline: histories.baseline, peaks: histories.peaks })[session.step]);
+      ({ frame: histories.frame, xaxis: histories.x, yaxis: histories.y, baseline: histories.baseline, peaks: histories.peaks })[session.step]);
 
     // Changes are committed once they settle: when a drag ends, or after a short pause in
     // typing. While something is being dragged nothing is committed, so a whole drag is one step.
@@ -163,6 +164,8 @@ const App = {
       if (!(await confirmPoorFits(session.step, step))) return;
       if (step !== session.step) ui.selection = [];
       if (step === 'baseline' && !session.baseline) createDefaultBaseline();
+      // These steps can't be used without the sidebar, so it opens for them.
+      if (['xaxis', 'yaxis', 'export'].includes(step)) settings.sidebarOpen = true;
       session.step = step;
       showStep();
     }
@@ -503,6 +506,16 @@ const App = {
     const openSettings = () => settingsDialog.value.showModal();
     const closeSettings = () => settingsDialog.value.close();
     const fit = () => plotCanvas?.fit();
+    const zoomIn = () => plotCanvas?.zoomBy(1.25);
+    const zoomOut = () => plotCanvas?.zoomBy(0.8);
+    const zoomPercent = computed(() => `${Math.round(ui.zoom * 100)}%`);
+    const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
+    const hasCanvas = computed(() => !!session.image && !['import', 'export'].includes(session.step));
+
+    // Keep the current tab in view when the tab row scrolls.
+    watch(() => session.step, () => nextTick(() => {
+      document.querySelector('.step.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }));
 
     let toastTimer = null;
     function toast(message) {
@@ -513,9 +526,10 @@ const App = {
 
     window.addEventListener('keydown', (event) => {
       const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName);
-      if (typing || settingsDialog.value?.open || confirmDialog.value?.open) return;
+      if (typing || settingsDialog.value?.open || confirmDialog.value?.open || ui.grabbing) return;
       const command = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
+      if (command && event.key === '\\') { event.preventDefault(); return toggleSidebar(); }
       if (command && key === 'z') { event.preventDefault(); return event.shiftKey ? redo() : undo(); }
       if (command && key === 'y') { event.preventDefault(); return redo(); }
       if (session.step !== 'peaks' && session.step !== 'baseline') return;
@@ -559,6 +573,7 @@ const App = {
       watch(() => session.axes.x, () => scheduleCommit('x'), { deep: true });
       watch(() => session.axes.y, () => scheduleCommit('y'), { deep: true });
       watch(() => session.points, () => scheduleCommit('peaks'), { deep: true });
+      watch(() => session.corners, () => scheduleCommit('frame'), { deep: true });
       watch(() => session.baseline, () => scheduleCommit('baseline'), { deep: true });
       watch([session, ui, settings, models], () => plotCanvas.render(), { deep: true });
       watch(() => [settings.marginPercent, settings.showRulers], () => showStep());
@@ -574,7 +589,7 @@ const App = {
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
-      goTo, canEnter, onFileChosen, onDrop, useSample, fit, answerConfirm,
+      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, toggleSidebar, hasCanvas, answerConfirm,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, setExportContent, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitLevel, fitWarning,

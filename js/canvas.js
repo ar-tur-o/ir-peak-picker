@@ -4,11 +4,14 @@
 // into calls on `actions` or direct edits of the state. The app calls render() whenever
 // the state changes, and render() simply redraws the overlay from scratch.
 //
-// Mouse controls
-//   Left button     select, drag handles / ticks / peaks, or drag a box on empty space
-//   Right button    add a peak (Peaks step) or a baseline anchor (Baseline step)
-//   Middle button   pan (or hold Space and drag with the left button)
-//   Wheel           zoom around the pointer
+// Controls (laid out for trackpads as much as mice)
+//   Click                    select; Shift/Ctrl+click adds to the selection
+//   Drag                     move a handle, tick or the selected items; on empty space, select with a box
+//   Double-click / right-click   add a peak (Peaks step) or a baseline anchor (Baseline step)
+//   G                        grab: the selection follows the pointer; click or Enter drops, Esc cancels
+//   Scroll / two fingers     pan (Shift+scroll pans sideways)
+//   Pinch / Ctrl+scroll      zoom around the pointer; also + and -, and 0 to fit
+//   Space+drag, middle drag  pan
 //
 // Layers, bottom to top:
 //   imageLayer   the scan or the straightened plot        (zooms and pans)
@@ -46,19 +49,37 @@ export class PlotCanvas {
 
     this.mode = 'import';     // 'frame' draws the scan; 'xaxis', 'yaxis', 'baseline' and 'peaks' the straightened plot
     this.hover = null;        // pointer position in screen pixels, while over the canvas
+    this.lastPointer = null;  // last known pointer position in screen pixels (kept after it leaves)
     this.background = null;   // { image, layout } – layout is null for the raw scan
     this.drag = null;         // what the current mouse drag is doing
     this.spaceHeld = false;
 
     this.stage.on('pointerdown', (event) => this.onPointerDown(event));
     this.stage.on('wheel', (event) => this.onWheel(event));
-    this.stage.on('pointermove', () => { this.hover = this.stage.getPointerPosition(); this.renderScreen(); });
+    // The browser's own dblclick: it needs two clicks close together in time and place,
+    // unlike Konva's, which pairs any two quick clicks.
+    container.addEventListener('dblclick', (event) => this.onDoubleClick(event));
+    this.lastUpWasClick = false; // whether the last button release ended a plain click (not a drag)
+    this.stage.on('pointermove', () => {
+      this.hover = this.lastPointer = this.stage.getPointerPosition();
+      this.renderScreen();
+    });
     this.stage.on('pointerleave', () => { this.hover = null; this.renderScreen(); });
     window.addEventListener('pointermove', (event) => this.onPointerMove(event));
     window.addEventListener('pointerup', (event) => this.onPointerUp(event));
     container.addEventListener('contextmenu', (event) => event.preventDefault());
-    window.addEventListener('keydown', (event) => { if (event.code === 'Space' && !isTyping(event)) this.setSpace(true, event); });
-    window.addEventListener('keyup', (event) => { if (event.code === 'Space') this.setSpace(false, event); });
+    window.addEventListener('keydown', (event) => this.onKeyDown(event));
+    window.addEventListener('keyup', (event) => { if (event.code === 'Space') this.setSpace(false); });
+
+    // Safari reports trackpad pinches as gesture events rather than Ctrl+wheel.
+    let gestureScale = 1;
+    container.addEventListener('gesturestart', (event) => { event.preventDefault(); gestureScale = 1; });
+    container.addEventListener('gesturechange', (event) => {
+      event.preventDefault();
+      const bounds = container.getBoundingClientRect();
+      this.zoomBy(event.scale / gestureScale, { x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+      gestureScale = event.scale;
+    });
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -69,8 +90,9 @@ export class PlotCanvas {
 
   /** Show an image (the scan or the straightened plot) and fit it to the view. */
   show(mode, image, layout = null) {
+    if (this.drag?.type === 'grab') this.endGrab(false);
     this.mode = mode;
-    this.container.style.cursor = this.editsItems(mode) ? 'crosshair' : '';
+    this.updateCursor();
     this.background = image ? { image, layout } : null;
     this.imageLayer.destroyChildren();
     if (image) this.imageLayer.add(new Konva.Image({ image }));
@@ -100,7 +122,24 @@ export class PlotCanvas {
       layer.scale({ x: scale, y: scale });
       layer.position({ x, y });
     }
+    this.ui.zoom = scale;
     this.render();
+  }
+
+  /** Zoom by a factor, keeping the point `around` (screen pixels) fixed. Defaults to the pointer, or the centre. */
+  zoomBy(factor, around = this.hover ?? { x: this.stage.width() / 2, y: this.stage.height() / 2 }) {
+    if (!this.background) return;
+    const oldScale = this.scale;
+    const newScale = clamp(oldScale * factor, 0.02, 40);
+    const position = this.overlay.position();
+    const anchor = { x: (around.x - position.x) / oldScale, y: (around.y - position.y) / oldScale };
+    this.setCamera(newScale, around.x - anchor.x * newScale, around.y - anchor.y * newScale);
+  }
+
+  /** Screen pixels -> image (or view) pixels. */
+  toWorld({ x, y }) {
+    const position = this.overlay.position();
+    return { x: (x - position.x) / this.scale, y: (y - position.y) / this.scale };
   }
 
   get scale() {
@@ -358,6 +397,14 @@ export class PlotCanvas {
     const at = this.pointer(evt);
     const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
 
+    // While grabbing, a click drops the selection where it is; a right-click cancels.
+    if (this.drag?.type === 'grab') {
+      if (evt.button === 0) this.endGrab(true);
+      if (evt.button === 2) this.endGrab(false);
+      this.lastUpWasClick = false;
+      return;
+    }
+
     if (evt.button === 1 || (evt.button === 0 && this.spaceHeld)) {
       evt.preventDefault();
       this.drag = { type: 'pan', startClient: { x: evt.clientX, y: evt.clientY }, startPosition: this.overlay.position() };
@@ -423,17 +470,10 @@ export class PlotCanvas {
     if (drag.type === 'items') {
       if (!drag.moved && !movedPastTolerance(drag.startClient, event)) return;
       drag.moved = true;
-      const { plot } = this.background.layout;
-      const du = (at.x - drag.start.x) / plot.w;
-      const dv = -(at.y - drag.start.y) / plot.h;
-      for (const item of this.items()) {
-        const origin = drag.origins.get(item.id);
-        if (origin) {
-          item.u = origin.u + du;
-          item.v = origin.v + dv;
-        }
-      }
+      this.moveSelection(drag, at);
     }
+
+    if (drag.type === 'grab') this.moveSelection(drag, at);
 
     if (drag.type === 'box') drag.end = at;
     this.render();
@@ -441,7 +481,8 @@ export class PlotCanvas {
 
   onPointerUp(event) {
     const drag = this.drag;
-    if (!drag) return;
+    if (!drag || drag.type === 'grab') return; // a grab ends with a click, Enter or Esc
+    this.lastUpWasClick = drag.type === 'box' && !movedPastTolerance(drag.startClient, event);
     this.drag = null;
     this.hideLoupe();
     if (this.ui.dragging) {
@@ -458,23 +499,115 @@ export class PlotCanvas {
     this.render();
   }
 
-  onWheel(event) {
-    event.evt.preventDefault();
-    if (!this.background) return;
-    const pointer = this.stage.getPointerPosition();
-    const oldScale = this.scale;
-    const newScale = clamp(oldScale * (event.evt.deltaY < 0 ? 1.15 : 1 / 1.15), 0.02, 40);
-    const position = this.overlay.position();
-    // Keep the image point under the pointer fixed while zooming.
-    const anchor = { x: (pointer.x - position.x) / oldScale, y: (pointer.y - position.y) / oldScale };
-    this.setCamera(newScale, pointer.x - anchor.x * newScale, pointer.y - anchor.y * newScale);
+  /** Move the selected items by how far the pointer has moved since `drag.start`. */
+  moveSelection(drag, at) {
+    const { plot } = this.background.layout;
+    const du = (at.x - drag.start.x) / plot.w;
+    const dv = -(at.y - drag.start.y) / plot.h;
+    for (const item of this.items()) {
+      const origin = drag.origins.get(item.id);
+      if (origin) {
+        item.u = origin.u + du;
+        item.v = origin.v + dv;
+      }
+    }
   }
 
-  setSpace(held, event) {
+  /** Double-click on empty space adds an item, as long as neither click was part of a drag. */
+  onDoubleClick(event) {
+    if (!this.background || !this.editsItems() || !this.lastUpWasClick) return;
+    this.stage.setPointersPositions(event);
+    const shape = this.stage.getIntersection(this.stage.getPointerPosition());
+    if (shape?.getAttr('kind') === 'item') return;
+    const at = this.pointer(event);
+    this.actions.addItem(viewToPlot(this.background.layout, at.x, at.y));
+  }
+
+  /**
+   * Scrolling pans and pinching zooms, as in most canvas software. A trackpad pinch
+   * arrives as a wheel event with ctrlKey set, the same as Ctrl+wheel on a mouse.
+   */
+  onWheel(event) {
+    const evt = event.evt;
+    evt.preventDefault();
+    if (!this.background) return;
+    const unit = evt.deltaMode === 1 ? 16 : evt.deltaMode === 2 ? this.stage.height() : 1; // lines or pages -> pixels
+    const dx = evt.deltaX * unit;
+    const dy = evt.deltaY * unit;
+
+    if (evt.ctrlKey || evt.metaKey) {
+      this.zoomBy(Math.exp(-clamp(dy, -50, 50) * 0.01), this.stage.getPointerPosition());
+      return;
+    }
+    const [panX, panY] = evt.shiftKey && !dx ? [dy, 0] : [dx, dy];
+    const position = this.overlay.position();
+    this.setCamera(this.scale, position.x - panX, position.y - panY);
+  }
+
+  onKeyDown(event) {
+    if (isTyping(event) || document.querySelector('dialog[open]')) return;
+
+    if (event.code === 'Space') {
+      // Only take Space while the pointer is over the canvas, so it still presses buttons elsewhere.
+      if (this.hover && this.background) {
+        event.preventDefault();
+        document.activeElement?.blur?.();
+        this.setSpace(true);
+      }
+      return;
+    }
+    if (this.drag?.type === 'grab') {
+      if (event.key === 'Enter') { event.preventDefault(); this.endGrab(true); }
+      if (event.key === 'Escape') { event.preventDefault(); this.endGrab(false); }
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 'g') this.startGrab();
+    if (key === '+' || key === '=') this.zoomBy(1.25);
+    if (key === '-' || key === '_') this.zoomBy(0.8);
+    if (key === '0') this.fit();
+  }
+
+  /** G: the selection follows the pointer until a click or Enter drops it, or Esc cancels. */
+  startGrab() {
+    if (!this.background || !this.editsItems() || !this.ui.selection.length || this.drag) return;
+    const screen = this.lastPointer ?? { x: this.stage.width() / 2, y: this.stage.height() / 2 };
+    this.drag = { type: 'grab', start: this.toWorld(screen), origins: this.selectedOrigins() };
+    this.ui.dragging = true;
+    this.ui.grabbing = true;
+    this.updateCursor();
+  }
+
+  endGrab(keep) {
+    const drag = this.drag;
+    if (drag?.type !== 'grab') return;
+    if (!keep) {
+      for (const item of this.items()) {
+        const origin = drag.origins.get(item.id);
+        if (origin) Object.assign(item, origin);
+      }
+    }
+    this.drag = null;
+    this.ui.dragging = false;
+    this.ui.grabbing = false;
+    this.updateCursor();
+    this.actions.dragEnded();
+    this.render();
+  }
+
+  setSpace(held) {
     if (this.spaceHeld === held) return;
     this.spaceHeld = held;
-    this.container.style.cursor = held ? 'grab' : '';
-    if (held) event.preventDefault();
+    this.updateCursor();
+  }
+
+  updateCursor() {
+    let cursor = '';
+    if (this.drag?.type === 'grab') cursor = 'move';
+    else if (this.spaceHeld) cursor = 'grab';
+    else if (this.editsItems()) cursor = 'crosshair';
+    this.container.style.cursor = cursor;
   }
 
   selectedOrigins() {

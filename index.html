@@ -24,7 +24,7 @@
     <button class="ghost" v-cloak @click="openSettings">Settings</button>
   </header>
 
-  <main class="work" :style="{ '--side-w': settings.sidebarWidth + 'px' }">
+  <main class="work" :class="{ 'side-closed': !settings.sidebarOpen }" :style="{ '--side-w': settings.sidebarWidth + 'px' }">
     <section class="stage">
       <div ref="canvasHost" class="canvas-host"></div>
       <canvas ref="loupe" class="loupe" width="168" height="168" hidden></canvas>
@@ -50,16 +50,28 @@
         <pre class="export-preview">{{ exportText }}</pre>
       </div>
 
-      <div v-cloak v-if="!['import', 'export'].includes(session.step) && session.image" class="view-tools">
-        <button class="ghost small" @click="fit">Fit to view</button>
+      <!-- Canvas toolbar: undo, zoom, sidebar -->
+      <div v-cloak v-if="hasCanvas" class="canvas-tools" role="toolbar" aria-label="Canvas">
+        <button class="tool" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!activeHistory?.canUndo" @click="undo">↶</button>
+        <button class="tool" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!activeHistory?.canRedo" @click="redo">↷</button>
+        <span class="tool-gap"></span>
+        <button class="tool" title="Zoom out (−)" aria-label="Zoom out" @click="zoomOut">−</button>
+        <button class="tool zoom-level" title="Fit to view (0)" @click="fit">{{ zoomPercent }}</button>
+        <button class="tool" title="Zoom in (+)" aria-label="Zoom in" @click="zoomIn">+</button>
+        <span class="tool-gap"></span>
+        <button class="tool" :class="{ on: settings.sidebarOpen }" :title="`${settings.sidebarOpen ? 'Hide' : 'Show'} sidebar (Ctrl+\\)`"
+                :aria-label="`${settings.sidebarOpen ? 'Hide' : 'Show'} sidebar`" :aria-pressed="settings.sidebarOpen" @click="toggleSidebar">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor"/><rect x="10" y="3" width="4" height="10" fill="currentColor" :opacity="settings.sidebarOpen ? 1 : 0.25"/></svg>
+        </button>
       </div>
+      <p v-cloak v-if="ui.grabbing" class="grab-chip">Moving {{ ui.selection.length }}. Click or Enter to drop, Esc to cancel.</p>
       <p v-if="busy" class="busy" v-cloak>{{ busy }}</p>
     </section>
 
-    <div class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"
+    <div v-if="settings.sidebarOpen" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"
          title="Drag to resize. Double-click to reset." @pointerdown="startResize" @dblclick="resetSidebar"></div>
 
-    <aside class="side" v-cloak>
+    <aside v-if="settings.sidebarOpen" class="side" v-cloak>
       <!-- Step 1: Import -->
       <section v-if="session.step === 'import'" class="panel">
         <h2>Import</h2>
@@ -76,7 +88,7 @@
       <section v-if="session.step === 'frame'" class="panel">
         <h2>Mark the plot frame</h2>
         <p>Drag the four handles onto the corners of the plot box, where the axis lines meet. Use the frame, not the edge of the paper.</p>
-        <p class="muted">A magnifier appears while you drag. Scroll to zoom; pan with the middle button or Space + drag.</p>
+        <p class="muted">A magnifier appears while you drag. Pinch or Ctrl+scroll to zoom (or + and −); scroll or Space+drag to pan.</p>
         <p v-if="frameError" class="error">{{ frameError }}</p>
         <button class="primary block" :disabled="!canEnter('xaxis')" @click="goTo('xaxis')">Straighten and calibrate</button>
       </section>
@@ -85,10 +97,6 @@
       <section v-if="currentAxis" class="panel">
         <div class="panel-head">
           <h2>{{ currentAxis === 'x' ? 'X axis' : 'Y axis' }} · {{ axisQuantity(currentAxis) }}</h2>
-          <div class="tools">
-            <button class="ghost small" title="Undo (Ctrl+Z)" :disabled="!activeHistory?.canUndo" @click="undo">Undo</button>
-            <button class="ghost small" title="Redo (Ctrl+Shift+Z)" :disabled="!activeHistory?.canRedo" @click="redo">Redo</button>
-          </div>
         </div>
         <p class="note">Drag each line onto a labelled tick mark and type the value printed there. Use <b>two ticks near the ends</b> of the axis<template v-if="tickUsed(currentAxis, 1)"> and <b>one near the centre</b></template>.</p>
 
@@ -137,13 +145,9 @@
       <section v-if="session.step === 'baseline'" class="panel">
         <div class="panel-head">
           <h2>Baseline <span class="count">{{ session.baseline?.length ?? 0 }}</span></h2>
-          <div class="tools">
-            <button class="ghost small" title="Undo (Ctrl+Z)" :disabled="!activeHistory?.canUndo" @click="undo">Undo</button>
-            <button class="ghost small" title="Redo (Ctrl+Shift+Z)" :disabled="!activeHistory?.canRedo" @click="redo">Redo</button>
-          </div>
         </div>
         <p class="note">Drag the squares onto the spectrum's baseline, the level it returns to between bands. <b>Right-click</b> to add an anchor where the baseline bends. The line is straight between anchors and flat beyond the outer ones.</p>
-        <p class="hint"><b>Click</b> to select; Shift+click or drag a box for more. <b>Delete</b> removes.</p>
+        <p class="hint"><b>Double-click</b> to add an anchor. <b>Click</b> to select; Shift+click or drag a box for more. <b>Drag</b> or press <b>G</b> to move. <b>Delete</b> removes.</p>
         <table class="peaks anchors" v-if="session.baseline?.length">
           <thead><tr><th>{{ xUnit.quantity }} ({{ xUnit.label }})</th><th>{{ yUnit.label }}</th><th><span class="visually-hidden">Delete</span></th></tr></thead>
           <tbody>
@@ -163,12 +167,8 @@
       <section v-if="session.step === 'peaks'" class="panel">
         <div class="panel-head">
           <h2>Peaks <span class="count">{{ session.points.length }}</span></h2>
-          <div class="tools">
-            <button class="ghost small" title="Undo (Ctrl+Z)" :disabled="!activeHistory?.canUndo" @click="undo">Undo</button>
-            <button class="ghost small" title="Redo (Ctrl+Shift+Z)" :disabled="!activeHistory?.canRedo" @click="redo">Redo</button>
-          </div>
         </div>
-        <p class="hint"><b>Right-click</b> to add. <b>Click</b> to select; Shift+click or drag a box on the graph for more. In the list, <b>Ctrl+click</b> adds a row and <b>Shift+click</b> selects a range. <b>Drag</b> to move. <b>Delete</b> removes.</p>
+        <p class="hint"><b>Double-click</b> (or right-click) to add. <b>Click</b> to select; Shift+click or drag a box on the graph for more. In the list, <b>Ctrl+click</b> adds a row and <b>Shift+click</b> selects a range. <b>Drag</b> or press <b>G</b> to move: click or Enter drops, Esc cancels. <b>Delete</b> removes.</p>
         <p v-if="!session.baseline?.length" class="muted small-text">Intensity is rated automatically once a <button class="link" @click="goTo('baseline')">baseline</button> is marked.</p>
 
         <table class="peaks">

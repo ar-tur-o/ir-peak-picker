@@ -12,10 +12,25 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 2. **Frame:** drag four handles onto the corners of the plot box. A perspective transform straightens skewed, rotated or photographed plots.
 3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labelled ticks and type their values. There is no default scale: each axis must be set explicitly. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
 4. **Baseline:** place anchor points along the spectrum's baseline.
-5. **Peaks:** right-click to add a peak; select, drag or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once.
+5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once.
 6. **Export:** CSV, an aligned Markdown table, or a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`. For CSV and Markdown, each column can be switched on or off. The baseline anchors can be exported too.
 
 Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, fit thresholds and display options are set in Settings.
+
+## Controls
+
+Designed to work on a laptop trackpad as well as with a mouse.
+
+| Action | Control |
+|---|---|
+| Pan | Scroll / two-finger scroll, Space+drag, or middle-drag |
+| Zoom | Pinch, Ctrl+scroll, `+` / `−`, or the toolbar; `0` fits the view |
+| Add a peak or baseline anchor | Double-click (or right-click) on empty space |
+| Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
+| Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
+| Delete | Delete or Backspace |
+| Undo / redo | Ctrl+Z / Ctrl+Shift+Z, or the toolbar |
+| Show / hide the sidebar | Ctrl+\\ or the toolbar |
 
 ## How values are calculated
 
@@ -57,7 +72,7 @@ Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [math.js](h
 - Accuracy depends on the scan's resolution and on how carefully the frame, ticks and peaks are placed. Peaks are placed by hand; there is no automatic peak detection.
 - Peak width and notes are entered by hand; only intensity is calculated.
 - Saved work lives in one browser. It does not sync between devices.
-- Built for a mouse: right-click adds points, and touch screens are not supported.
+- Touch screens are not supported.
 
 ## License
 

@@ -56,6 +56,7 @@ const DEFAULT_SETTINGS = {
   blockEnabled: false,    // refuse to continue past an axis whose fit is worse than blockPercent
   blockPercent: 5,
   sidebarWidth: 400,
+  sidebarOpen: true,
   // Peak columns included in CSV and Markdown exports
   exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true },
 };
@@ -67,7 +68,9 @@ export const session = reactive(newSession());
 export const ui = reactive({
   selection: [],        // ids of selected peaks (or baseline anchors, in the Baseline step)
   activeTick: null,     // { axis: 'x' | 'y', index } while a tick is being edited
-  dragging: false,      // true while a handle, tick or peak is being dragged
+  dragging: false,      // true while a handle, tick or peak is being dragged (or grabbed)
+  grabbing: false,      // true while the selection follows the pointer after pressing G
+  zoom: 1,              // current canvas zoom (1 = one image pixel per screen pixel)
   storageAvailable: true,
   restored: false,      // true once a saved session has been loaded (or there was none)
   toast: '',

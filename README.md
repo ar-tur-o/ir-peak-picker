@@ -58,3 +58,7 @@ Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [math.js](h
 - Peak width and notes are entered by hand; only intensity is calculated.
 - Saved work lives in one browser. It does not sync between devices.
 - Built for a mouse: right-click adds points, and touch screens are not supported.
+
+## License
+
+[MIT](LICENSE)

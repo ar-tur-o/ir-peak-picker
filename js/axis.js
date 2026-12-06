@@ -6,12 +6,14 @@
 //
 // Three scales, chosen by the user (there is no default, so no axis is calibrated
 // on a scale nobody picked):
-//   linear     value = a + b * pos                 (two ticks: the outer ones)
-//   log        log10(value) = a + b * pos          (two ticks: the outer ones)
+//   linear     value = a + b * pos          set by the two outer ticks
+//   log        log10(value) = a + b * pos   set by the two outer ticks
 //   piecewise  straight segments between three ticks; the middle tick is the break point.
 //              Many IR spectra change scale at 2000 cm-1, which is neither linear nor log.
-
-const { lusolve, multiply, transpose } = window.math;
+//
+// For linear and log scales the middle tick is a check tick (unless turned off in
+// Settings): it plays no part in the fit, but how far it lands from where the chosen
+// scale predicts shows whether the scale was the right choice.
 
 export const SCALE_OPTIONS = [
   { id: 'linear', label: 'Linear' },
@@ -19,20 +21,22 @@ export const SCALE_OPTIONS = [
   { id: 'piecewise', label: 'Piecewise linear' },
 ];
 
-/** Only the piecewise scale uses the middle tick (as its break point). */
-export const usesMiddleTick = (scale) => scale === 'piecewise';
+/** Whether the middle tick is used: as the break point (piecewise) or as a check tick. */
+export const usesMiddleTick = (scale, checkTick) =>
+  scale === 'piecewise' || (checkTick && (scale === 'linear' || scale === 'log'));
 
 /**
  * Fit an axis model to its ticks.
  * Returns { ok: false, message } when the axis can't be used yet, otherwise
  * { ok: true, kind, error, toValue(pos), toPos(value), message }.
- * `error` is the worst tick's distance from where the model puts it, as a fraction of the axis.
+ * `error` is how far the check tick sits from where the model puts it, as a fraction
+ * of the axis (0 when there is no check tick).
  */
-export function fitAxis(allTicks, scale) {
+export function fitAxis(allTicks, scale, { checkTick = true } = {}) {
   if (!SCALE_OPTIONS.some((option) => option.id === scale)) {
     return { ok: false, message: 'Choose the scale printed on this axis.' };
   }
-  const ticks = usesMiddleTick(scale) ? allTicks : [allTicks[0], allTicks[2]];
+  const ticks = usesMiddleTick(scale, checkTick) ? allTicks : [allTicks[0], allTicks[2]];
   const problem = findProblem(ticks);
   if (problem) return { ok: false, message: problem };
 
@@ -49,19 +53,24 @@ export function fitAxis(allTicks, scale) {
 }
 
 /**
- * Least-squares fit of forward(value) = a + b * pos, solved with the normal equations
- * (AᵀA) [a b]ᵀ = Aᵀy. The error is measured back in position space.
+ * The straight line forward(value) = a + b * pos through the two outermost ticks.
+ * Any tick in between is a check: its distance from the line, measured along the axis,
+ * is the error.
  */
-function fitLine(ticks, kind, forward, inverse) {
-  const A = ticks.map((tick) => [1, tick.pos]);
-  const y = ticks.map((tick) => forward(tick.value));
-  const At = transpose(A);
-  const [a, b] = lusolve(multiply(At, A), multiply(At, y)).map((row) => row[0]);
+function fitLine(sorted, kind, forward, inverse) {
+  const first = sorted[0];
+  const last = sorted.at(-1);
+  const b = (forward(last.value) - forward(first.value)) / (last.pos - first.pos);
+  const a = forward(first.value) - b * first.pos;
 
   const toPos = (value) => (forward(value) - a) / b;
-  const error = Math.max(...ticks.map((tick) => Math.abs(toPos(tick.value) - tick.pos)));
+  const checks = sorted.slice(1, -1);
+  const error = Math.max(0, ...checks.map((tick) => Math.abs(toPos(tick.value) - tick.pos)));
 
-  const message = `${kind === 'log' ? 'Logarithmic' : 'Linear'}, set by the two outer ticks.`;
+  const name = kind === 'log' ? 'Logarithmic' : 'Linear';
+  const message = checks.length
+    ? `${name}. The check tick is ${percent(error)} of the axis off.`
+    : `${name}, set by the two outer ticks (no check tick).`;
   return { ok: true, kind, error, toValue: (pos) => inverse(a + b * pos), toPos, message };
 }
 

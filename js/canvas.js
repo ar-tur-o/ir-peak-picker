@@ -206,12 +206,13 @@ export class PlotCanvas {
 
     const { scale, ticks } = this.session.axes[axis];
     ticks.forEach((tick, index) => {
-      if (index === 1 && !usesMiddleTick(scale)) return; // not used by linear and log scales
+      if (index === 1 && !usesMiddleTick(scale, this.settings.checkTick)) return; // middle tick not in use
       const active = this.ui.activeTick?.axis === axis && this.ui.activeTick.index === index;
       const color = active ? COLORS.active : COLORS.tick;
       const info = { kind: 'tick', axis, index };
       const isBreak = scale === 'piecewise' && index === 1;
-      const text = tick.value !== null && tick.value !== '' ? String(tick.value) : isBreak ? 'Break' : `Tick ${index + 1}`;
+      const text = tick.value !== null && tick.value !== '' ? String(tick.value)
+        : isBreak ? 'Break' : index === 1 ? 'Check' : `Tick ${index + 1}`;
 
       if (axis === 'x') {
         const x = plot.x + tick.pos * plot.w;

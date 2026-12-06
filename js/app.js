@@ -67,8 +67,8 @@ const App = {
     // Derived state
 
     const models = computed(() => ({
-      x: fitAxis(session.axes.x.ticks, session.axes.x.scale),
-      y: fitAxis(session.axes.y.ticks, session.axes.y.scale),
+      x: fitAxis(session.axes.x.ticks, session.axes.x.scale, { checkTick: settings.checkTick }),
+      y: fitAxis(session.axes.y.ticks, session.axes.y.scale, { checkTick: settings.checkTick }),
     }));
     const calibrated = computed(() => models.value.x.ok && models.value.y.ok);
     const xUnit = computed(() => unitFor('x', session.axes.x.unit));
@@ -90,9 +90,9 @@ const App = {
       const level = fitLevel(axis);
       if (!level) return '';
       const model = models.value[axis];
-      const how = `The worst tick is ${percent(model.error)} of the axis off`;
+      const how = `The check tick is ${percent(model.error)} of the axis away from where a ${model.kind === 'log' ? 'log' : 'linear'} scale puts it`;
       if (level === 'block') return `${how}, above the ${settings.blockPercent}% limit set in Settings. Fix the ticks to continue.`;
-      return `${how}. Check the tick values and positions.`;
+      return `${how}. The scale may be the wrong choice (piecewise if the label spacing changes partway, often at 2000 cm⁻¹), or a tick may be misplaced or mistyped.`;
     }
 
     const axisReady = (axis) => models.value[axis].ok && fitLevel(axis) !== 'block';
@@ -178,7 +178,7 @@ const App = {
       if (!poor.length) return true;
       return askToConfirm({
         title: poor.length > 1 ? 'Both axes fit poorly' : `The ${poor[0].label} fits poorly`,
-        items: poor.map((step) => `${step.label}: worst tick ${percent(models.value[step.axis].error)} of the axis off.`),
+        items: poor.map((step) => `${step.label}: check tick ${percent(models.value[step.axis].error)} of the axis off.`),
         message: 'Peak values will be off by about as much. You can go back and adjust the ticks, or continue anyway.',
         confirmLabel: 'Continue anyway',
         cancelLabel: 'Go back',
@@ -369,9 +369,11 @@ const App = {
 
     const tickName = (axis, index) => {
       if (index !== 1) return index === 0 ? 'First tick' : 'Last tick';
-      return session.axes[axis].scale === 'piecewise' ? 'Break point' : 'Middle tick';
+      const scale = session.axes[axis].scale;
+      if (scale === 'piecewise') return 'Break point';
+      return scale && settings.checkTick ? 'Check tick' : 'Middle tick';
     };
-    const tickUsed = (axis, index) => index !== 1 || usesMiddleTick(session.axes[axis].scale);
+    const tickUsed = (axis, index) => index !== 1 || usesMiddleTick(session.axes[axis].scale, settings.checkTick);
     const isActiveTick = (axis, index) => ui.activeTick?.axis === axis && ui.activeTick.index === index;
     const axisQuantity = (axis) => (axis === 'x' ? xUnit.value.quantity : yUnit.value.quantity);
     const placeholder = (axis, index) => {

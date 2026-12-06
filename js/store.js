@@ -50,7 +50,8 @@ const DEFAULT_SETTINGS = {
   strongPercent: 50,
   weakPercent: 20,
   // Poor-fit handling during calibration
-  warnPercent: 1.5,       // a tick further off than this (% of the axis) counts as a poor fit
+  checkTick: true,        // linear and log axes take a middle tick that checks the chosen scale
+  warnPercent: 1.5,       // a check tick further off than this (% of the axis) counts as a poor fit
   warnPopup: true,        // ask before leaving an axis step with a poor fit
   blockEnabled: false,    // refuse to continue past an axis whose fit is worse than blockPercent
   blockPercent: 5,

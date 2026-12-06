@@ -117,7 +117,10 @@
                    @focus="setActiveTick(currentAxis, i)">
           </label>
         </div>
-        <p v-if="['linear', 'log'].includes(session.axes[currentAxis].scale)" class="muted small-text">A {{ session.axes[currentAxis].scale === 'log' ? 'log' : 'linear' }} scale is fixed by two ticks, so the middle one is left out.</p>
+        <p v-if="['linear', 'log'].includes(session.axes[currentAxis].scale)" class="muted small-text">
+          <template v-if="settings.checkTick">The outer ticks set the scale. The check tick, on a labelled tick near the centre, tests that {{ session.axes[currentAxis].scale === 'log' ? 'a log' : 'a linear' }} scale is the right choice.</template>
+          <template v-else>The outer ticks set the scale. The check tick is turned off in Settings, so a wrong scale choice won't be caught.</template>
+        </p>
         <p v-if="!session.axes[currentAxis].scale" class="muted small-text">Pick the scale the axis is printed with. If the spacing between labels changes partway (often at 2000 cm⁻¹), choose piecewise linear.</p>
 
         <p class="status" :class="{ ok: models[currentAxis].ok && !fitLevel(currentAxis) }">{{ models[currentAxis].message }}</p>
@@ -304,7 +307,11 @@
       </div>
 
       <h3>Calibration fit</h3>
-      <label for="set-warn">Warn when a tick is more than this far off (% of the axis)
+      <label class="check" for="set-check-tick">
+        <input id="set-check-tick" type="checkbox" v-model="settings.checkTick"> Check linear and log axes with a middle tick
+      </label>
+      <p class="muted small-text">The check tick catches a wrongly chosen scale. Piecewise axes always use the middle tick as their break point.</p>
+      <label for="set-warn">Warn when the check tick is more than this far off (% of the axis)
         <input id="set-warn" type="number" min="0" step="0.1" v-model.number="settings.warnPercent">
       </label>
       <label class="check" for="set-popup">

@@ -248,28 +248,20 @@
       <!-- Step 7: Export -->
       <section v-if="session.step === 'export'" class="panel">
         <h2>Export</h2>
-        <label>Content</label>
-        <div class="segmented wide" role="group" aria-label="Export content">
-          <button :class="{ on: exportContent === 'peaks' }" :aria-pressed="exportContent === 'peaks'" @click="setExportContent('peaks')">Peaks</button>
-          <button :class="{ on: exportContent === 'baseline' }" :aria-pressed="exportContent === 'baseline'" :disabled="!session.baseline?.length" @click="setExportContent('baseline')">Baseline</button>
-        </div>
         <label>Format</label>
         <div class="segmented wide" role="group" aria-label="Export format">
           <button :class="{ on: exportFormat === 'csv' }" :aria-pressed="exportFormat === 'csv'" @click="exportFormat = 'csv'">CSV</button>
           <button :class="{ on: exportFormat === 'md' }" :aria-pressed="exportFormat === 'md'" @click="exportFormat = 'md'">Markdown</button>
-          <button :class="{ on: exportFormat === 'report' }" :aria-pressed="exportFormat === 'report'" :disabled="exportContent !== 'peaks'" @click="exportFormat = 'report'">Report</button>
+          <button :class="{ on: exportFormat === 'report' }" :aria-pressed="exportFormat === 'report'" @click="exportFormat = 'report'">Report</button>
         </div>
         <p class="muted small-text">
-          <template v-if="exportContent === 'peaks'">
-            {{ rows.length }} {{ rows.length === 1 ? 'peak' : 'peaks' }}, sorted by {{ session.sort.key === 'x' ? xUnit.quantity.toLowerCase() : yUnit.quantity.toLowerCase() }}
-            ({{ session.sort.dir === 'asc' ? 'ascending' : 'descending' }}) as in the Peaks tab.
-          </template>
-          <template v-else>{{ session.baseline.length }} baseline anchors, highest {{ xUnit.quantity.toLowerCase() }} first.</template>
+          {{ rows.length }} {{ rows.length === 1 ? 'peak' : 'peaks' }}, sorted by {{ session.sort.key === 'x' ? xUnit.quantity.toLowerCase() : yUnit.quantity.toLowerCase() }}
+          ({{ session.sort.dir === 'asc' ? 'ascending' : 'descending' }}) as in the Peaks tab.
           <template v-if="exportFormat === 'md'"> Columns are padded so the table lines up as plain text.</template>
           <template v-else-if="exportFormat === 'csv'"> Units are written in plain ASCII (cm^-1) so spreadsheets read them correctly.</template>
           <template v-else> The usual journal form: intensity (s, m, w), then width (br, sharp), then sh for shoulder and split.</template>
         </p>
-        <fieldset v-if="exportContent === 'peaks' && exportFormat !== 'report'" class="columns">
+        <fieldset v-if="exportFormat !== 'report'" class="columns">
           <legend>Columns</legend>
           <label v-for="column in EXPORT_COLUMNS" :key="column.key" class="check" :for="`col-${column.key}`">
             <input :id="`col-${column.key}`" type="checkbox" v-model="settings.exportColumns[column.key]" :disabled="isLastColumn(column.key)">

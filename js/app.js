@@ -27,7 +27,6 @@ const App = {
     const dragOver = ref(false);
     const busy = ref('');
     const exportFormat = ref('csv');      // 'csv' | 'md' | 'report'
-    const exportContent = ref('peaks');   // 'peaks' | 'baseline'
     const canDownload = ref(!window.claude); // outside Claude a plain link download works
 
     let plotCanvas = null;
@@ -397,14 +396,6 @@ const App = {
       const xTitle = `${xUnit.value.quantity} (${unitText(xUnit.value)})`;
       const yTitle = `${yUnit.value.quantity} (${unitText(yUnit.value)})`;
 
-      if (exportContent.value === 'baseline') {
-        const anchors = baselineRows.value;
-        return {
-          columns: [{ title: xTitle, align: 'right' }, { title: `Baseline ${yTitle.charAt(0).toLowerCase()}${yTitle.slice(1)}`, align: 'right' }],
-          rows: anchors.map((anchor) => [formatX(anchor.x), formatY(anchor.y)]),
-        };
-      }
-
       // Each peak column: its title, alignment and how to print a row. Only the columns
       // switched on in the Export tab are included.
       const columns = [
@@ -445,14 +436,9 @@ const App = {
       return ascii ? toCSV(columns, cells) : toMarkdown(columns, cells);
     });
 
-    function setExportContent(content) {
-      exportContent.value = content;
-      if (content === 'baseline' && exportFormat.value === 'report') exportFormat.value = 'csv';
-    }
-
     const exportExtension = computed(() => ({ csv: 'csv', md: 'md', report: 'txt' })[exportFormat.value]);
     const exportFilename = computed(() =>
-      `${(session.image?.name || 'spectrum').replace(/[^\w.-]+/g, '-')}-${exportContent.value}.${exportExtension.value}`);
+      `${(session.image?.name || 'spectrum').replace(/[^\w.-]+/g, '-')}-peaks.${exportExtension.value}`);
 
     async function copyExport() {
       try {
@@ -594,14 +580,14 @@ const App = {
       // refs
       canvasHost, loupe, fileInput, settingsDialog, confirmDialog,
       // state
-      session, settings, ui, models, rows, baselineRows, busy, dragOver, frameError, exportFormat, exportContent, exportText,
+      session, settings, ui, models, rows, baselineRows, busy, dragOver, frameError, exportFormat, exportText,
       exportFilename, exportExtension, canDownload, xUnit, yUnit, calibrated, currentAxis, confirmState,
       activeHistory,
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
       goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown, answerConfirm,
-      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, setExportContent, sortBy, sortMark, undo, redo,
+      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitLevel, fitWarning,
       formatX, formatY, copyExport, downloadExport, openSettings, closeSettings, startResize, resetSidebar,

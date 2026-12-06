@@ -1,0 +1,133 @@
+// Shared state, defaults and saving between visits.
+//
+//   settings  The user's preferences. Saved in the browser.
+//   session   The spectrum being worked on: image, frame, calibration and peaks.
+//             Saved in the browser so closing the tab loses nothing.
+//   ui        Short-lived state (selection, which tick is active). Never saved.
+
+const { reactive, watch, toRaw } = window.Vue;
+const storage = window.localforage.createInstance({ name: 'ir-peak-picker' });
+
+export const STEPS = [
+  { id: 'import', label: 'Import' },
+  { id: 'frame', label: 'Frame' },
+  { id: 'xaxis', label: 'X axis', axis: 'x' },
+  { id: 'yaxis', label: 'Y axis', axis: 'y' },
+  { id: 'baseline', label: 'Baseline' },
+  { id: 'peaks', label: 'Peaks' },
+  { id: 'export', label: 'Export' },
+];
+
+export const stepIndex = (id) => STEPS.findIndex((step) => step.id === id);
+
+export const X_UNITS = [
+  { id: 'cm-1', label: 'cm⁻¹', ascii: 'cm^-1', quantity: 'Wavenumber' },
+  { id: 'um', label: 'µm', ascii: 'um', quantity: 'Wavelength' },
+  { id: 'nm', label: 'nm', ascii: 'nm', quantity: 'Wavelength' },
+];
+
+export const Y_UNITS = [
+  { id: 'pctT', label: '%T', ascii: '%T', quantity: 'Transmittance' },
+  { id: 'T', label: 'T (0–1)', ascii: 'T', quantity: 'Transmittance' },
+  { id: 'A', label: 'A', ascii: 'A', quantity: 'Absorbance' },
+];
+
+export const unitFor = (axis, id) => (axis === 'x' ? X_UNITS : Y_UNITS).find((unit) => unit.id === id);
+
+const DEFAULT_SETTINGS = {
+  xUnit: 'cm-1',
+  yUnit: 'pctT',
+  marginPercent: 12,
+  xDecimals: 0,
+  yDecimals: 1,
+  showLabels: true,
+  // Rulers and guides (Peaks step)
+  showRulers: true,
+  showCursorGuides: true,
+  showSelectionGuides: true,
+  showBaselineInPeaks: true,
+  // Automatic intensity, as a share of the strongest peak's absorbance above the baseline
+  strongPercent: 50,
+  weakPercent: 20,
+  // Poor-fit handling during calibration
+  warnPercent: 1.5,       // a tick further off than this (% of the axis) counts as a poor fit
+  warnPopup: true,        // ask before leaving an axis step with a poor fit
+  blockEnabled: false,    // refuse to continue past an axis whose fit is worse than blockPercent
+  blockPercent: 5,
+  sidebarWidth: 400,
+};
+
+export const settings = reactive({ ...DEFAULT_SETTINGS });
+
+export const session = reactive(newSession());
+
+export const ui = reactive({
+  selection: [],        // ids of selected peaks (or baseline anchors, in the Baseline step)
+  activeTick: null,     // { axis: 'x' | 'y', index } while a tick is being edited
+  dragging: false,      // true while a handle, tick or peak is being dragged
+  storageAvailable: true,
+  restored: false,      // true once a saved session has been loaded (or there was none)
+  toast: '',
+});
+
+export function newSession() {
+  return {
+    step: 'import',
+    image: null,        // { dataUrl, width, height, name }
+    corners: null,      // { tl, tr, br, bl }, each { x, y } in image pixels
+    axes: {
+      x: { unit: settings?.xUnit ?? DEFAULT_SETTINGS.xUnit, scale: 'auto', ticks: defaultTicks() },
+      y: { unit: settings?.yUnit ?? DEFAULT_SETTINGS.yUnit, scale: 'auto', ticks: defaultTicks() },
+    },
+    baseline: null,     // anchors { id, u, v } in plot coordinates, once the Baseline step is visited
+    points: [],         // peaks: { id, u, v, intensity, width, shoulder, split }
+    nextId: 1,
+    sort: { key: 'x', dir: 'desc' },
+  };
+}
+
+function defaultTicks() {
+  return [0.05, 0.5, 0.95].map((pos) => ({ pos, value: null }));
+}
+
+/** Start again with a new image. Settings are kept. */
+export function resetSession() {
+  Object.assign(session, newSession());
+  ui.selection = [];
+  ui.activeTick = null;
+}
+
+// ---------------------------------------------------------------------------
+// Saving between visits (IndexedDB through localForage). Storage can be missing
+// or full; the app keeps working either way.
+
+export async function restoreSaved() {
+  try {
+    const savedSettings = await storage.getItem('settings');
+    if (savedSettings) Object.assign(settings, savedSettings);
+    const savedSession = await storage.getItem('session');
+    if (savedSession) Object.assign(session, newSession(), savedSession);
+  } catch {
+    ui.storageAvailable = false;
+  }
+  ui.restored = true;
+}
+
+export function startAutosave() {
+  watch(settings, () => save('settings', settings), { deep: true });
+
+  let timer = null;
+  watch(session, () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => save('session', session), 400);
+  }, { deep: true });
+}
+
+async function save(key, value) {
+  try {
+    await storage.setItem(key, JSON.parse(JSON.stringify(toRaw(value))));
+    ui.storageAvailable = true;
+  } catch {
+    ui.storageAvailable = false;
+  }
+}

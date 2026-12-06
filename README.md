@@ -1,0 +1,60 @@
+# IR Peak Picker
+
+> **AI-generated project.** The code and this README were written with AI (Claude, by Anthropic). Check results against the original spectrum before relying on them.
+
+A browser app for reading peaks off a scanned or photographed IR spectrum. You mark the plot frame and calibrate the axes, then click peaks. The app works out their wavenumber and transmittance and exports the list.
+
+Everything runs in the browser. Images and data are not uploaded anywhere.
+
+## Workflow
+
+1. **Import:** drop, choose or paste an image. A built-in sample spectrum is available for trying the app.
+2. **Frame:** drag four handles onto the corners of the plot box. A perspective transform straightens skewed, rotated or photographed plots.
+3. **X axis / Y axis:** drag three tick lines onto labelled ticks and type their values. Scales can be linear, logarithmic, piecewise linear (for spectra whose scale changes at 2000 cm⁻¹), or detected automatically. Poor fits are flagged, and can be set to block continuing.
+4. **Baseline:** place anchor points along the spectrum's baseline.
+5. **Peaks:** right-click to add a peak; select, drag or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once.
+6. **Export:** CSV, an aligned Markdown table, or a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`. The baseline anchors can be exported too.
+
+Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, fit thresholds and display options are set in Settings.
+
+## How values are calculated
+
+- **Frame:** a homography (3×3 projective matrix) maps the unit square onto the four marked corners. Peaks are stored as plot coordinates (0–1 on each axis), so changing the calibration updates every value.
+- **Axes:** linear and log scales are least-squares fits. "Auto" fits both to the three ticks and picks the one whose ticks land closest to where they were placed. Fit quality is reported as the worst tick's offset, as a percentage of the axis length.
+- **Intensity:** absorbance above the baseline, `A = log10(T_baseline / T_peak)`, relative to the strongest peak. Strong is ≥ 50% and weak < 20% by default; both thresholds are adjustable.
+
+## Running it
+
+It is a static site with no build step. ES modules need to be served over HTTP, so open it through a local server rather than as a file:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. Libraries load from the jsDelivr CDN, so an internet connection is needed.
+
+## Code layout
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page layout; also the Vue template |
+| `css/app.css` | Styles |
+| `js/app.js` | App logic: steps, sidebar, selection, export, keyboard |
+| `js/store.js` | Shared state, settings, saving to the browser |
+| `js/geometry.js` | Perspective correction and image straightening |
+| `js/axis.js` | Axis fitting (linear, log, piecewise) |
+| `js/baseline.js` | Baseline interpolation and intensity rating |
+| `js/canvas.js` | Drawing and mouse interaction (Konva) |
+| `js/rulers.js` | Rulers and guides |
+| `js/history.js` | Undo/redo |
+| `js/export.js` | CSV, Markdown and report output |
+| `js/sample.js` | Generates the sample spectrum |
+
+Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [math.js](https://mathjs.org), [d3](https://d3js.org), [localForage](https://localforage.github.io/localForage/).
+
+## Limitations
+
+- Accuracy depends on the scan's resolution and on how carefully the frame, ticks and peaks are placed. Peaks are placed by hand; there is no automatic peak detection.
+- Peak width and notes are entered by hand; only intensity is calculated.
+- Saved work lives in one browser. It does not sync between devices.
+- Built for a mouse: right-click adds points, and touch screens are not supported.

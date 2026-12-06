@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<!-- IR Peak Picker. This project was generated with AI (Claude, by Anthropic). Verify its results. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IR Peak Picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="bar">
+    <h1>IR Peak Picker</h1>
+    <nav class="steps" aria-label="Steps" v-cloak>
+      <button v-for="(step, i) in STEPS" :key="step.id" class="step"
+              :class="{ current: session.step === step.id }" :disabled="!canEnter(step.id)"
+              :aria-current="session.step === step.id ? 'step' : null" @click="goTo(step.id)">
+        <span class="step-num">{{ i + 1 }}</span>{{ step.label }}
+      </button>
+    </nav>
+    <button class="ghost" v-cloak @click="openSettings">Settings</button>
+  </header>
+
+  <main class="work" :style="{ '--side-w': settings.sidebarWidth + 'px' }">
+    <section class="stage">
+      <div ref="canvasHost" class="canvas-host"></div>
+      <canvas ref="loupe" class="loupe" width="168" height="168" hidden></canvas>
+
+      <!-- Import: drop zone over the empty canvas -->
+      <div v-cloak v-if="session.step === 'import'" class="dropzone" :class="{ over: dragOver }"
+           @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop">
+        <div class="drop-card">
+          <p class="drop-title">Drop a scanned IR spectrum here</p>
+          <p>or <button class="primary" @click="fileInput.click()">Choose an image</button> or paste one with Ctrl+V</p>
+          <p class="muted">PNG, JPEG or WebP. The image stays in this browser.</p>
+          <p><button class="link" @click="useSample">Try it with a sample spectrum</button></p>
+          <p v-if="session.image" class="muted">
+            A new image replaces “{{ session.image.name }}” and its peaks.
+            <button class="link" @click="goTo('frame')">Back to it</button>
+          </p>
+          <input id="file-input" ref="fileInput" type="file" accept="image/*" hidden @change="onFileChosen">
+        </div>
+      </div>
+
+      <!-- Export: large preview in place of the canvas -->
+      <div v-cloak v-if="session.step === 'export'" class="export-view">
+        <pre class="export-preview">{{ exportText }}</pre>
+      </div>
+
+      <div v-cloak v-if="!['import', 'export'].includes(session.step) && session.image" class="view-tools">
+        <button class="ghost small" @click="fit">Fit to view</button>
+      </div>
+      <p v-if="busy" class="busy" v-cloak>{{ busy }}</p>
+    </section>
+
+    <div class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"
+         title="Drag to resize. Double-click to reset." @pointerdown="startResize" @dblclick="resetSidebar"></div>
+
+    <aside class="side" v-cloak>
+      <!-- Step 1: Import -->
+      <section v-if="session.step === 'import'" class="panel">
+        <h2>Import</h2>
+        <p>Start with a scan or photo of a printed IR spectrum. Next you will:</p>
+        <ol class="plan">
+          <li><b>Frame</b> the plot by dragging four handles onto its corners. Skewed or rotated scans get straightened.</li>
+          <li><b>Calibrate</b> the X axis, then the Y axis, from labelled ticks. The app checks how well each scale fits.</li>
+          <li><b>Mark the baseline</b>, which peak intensities are measured from.</li>
+          <li><b>Pick peaks</b> with a right-click, describe them, then <b>export</b> as CSV, Markdown or a report line.</li>
+        </ol>
+      </section>
+
+      <!-- Step 2: Frame -->
+      <section v-if="session.step === 'frame'" class="panel">
+        <h2>Mark the plot frame</h2>
+        <p>Drag the four handles onto the corners of the plot box, where the axis lines meet. Use the frame, not the edge of the paper.</p>
+        <p class="muted">A magnifier appears while you drag. Scroll to zoom; pan with the middle button or Space + drag.</p>
+        <p v-if="frameError" class="error">{{ frameError }}</p>
+        <button class="primary block" :disabled="!canEnter('xaxis')" @click="goTo('xaxis')">Straighten and calibrate</button>
+      </section>
+
+      <!-- Steps 3 and 4: one axis at a time -->
+      <section v-if="currentAxis" class="panel">
+        <div class="panel-head">
+          <h2>{{ currentAxis === 'x' ? 'X axis' : 'Y axis' }} · {{ axisQuantity(currentAxis) }}</h2>
+          <div class="tools">
+            <button class="ghost small" title="Undo (Ctrl+Z)" :disabled="!activeHistory?.canUndo" @click="undo">Undo</button>
+            <button class="ghost small" title="Redo (Ctrl+Shift+Z)" :disabled="!activeHistory?.canRedo" @click="redo">Redo</button>
+          </div>
+        </div>
+        <p class="note">Drag each line onto a labelled tick mark and type the value printed there. Use <b>two ticks near the ends</b> of the axis<template v-if="tickUsed(currentAxis, 1)"> and <b>one near the centre</b></template>.</p>
+
+        <div class="pair">
+          <label :for="`unit-${currentAxis}`">Unit
+            <select :id="`unit-${currentAxis}`" v-model="session.axes[currentAxis].unit">
+              <option v-for="unit in (currentAxis === 'x' ? X_UNITS : Y_UNITS)" :key="unit.id" :value="unit.id">{{ unit.label }}</option>
+            </select>
+          </label>
+          <label :for="`scale-${currentAxis}`">Scale
+            <select :id="`scale-${currentAxis}`" v-model="session.axes[currentAxis].scale">
+              <option v-for="option in SCALE_OPTIONS" :key="option.id" :value="option.id">{{ option.label }}</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="session.axes[currentAxis].scale === 'piecewise'" class="muted small-text">Put the middle tick exactly where the scale changes (often 2000 cm⁻¹).</p>
+
+        <div class="ticks">
+          <label v-for="(tick, i) in session.axes[currentAxis].ticks" :key="i" :for="`tick-${currentAxis}-${i}`"
+                 class="tick" :class="{ active: isActiveTick(currentAxis, i), unused: !tickUsed(currentAxis, i) }">
+            <span>{{ tickName(currentAxis, i) }}</span>
+            <input :id="`tick-${currentAxis}-${i}`" type="number" step="any" inputmode="decimal"
+                   v-model.number="tick.value" :disabled="!tickUsed(currentAxis, i)"
+                   :placeholder="tickUsed(currentAxis, i) ? placeholder(currentAxis, i) : 'Not needed'"
+                   @focus="setActiveTick(currentAxis, i)">
+          </label>
+        </div>
+        <p v-if="!tickUsed(currentAxis, 1)" class="muted small-text">A {{ session.axes[currentAxis].scale === 'log' ? 'log' : 'linear' }} scale is fixed by two ticks, so the middle one is left out.</p>
+
+        <p class="status" :class="{ ok: models[currentAxis].ok && !fitLevel(currentAxis) }">{{ models[currentAxis].message }}</p>
+        <div v-if="fitLevel(currentAxis)" class="fit-alert" :class="fitLevel(currentAxis)" role="alert">
+          <b>{{ fitLevel(currentAxis) === 'block' ? 'Fit too poor to continue' : 'Poor fit' }}</b>
+          {{ fitWarning(currentAxis) }}
+        </div>
+
+        <button v-if="currentAxis === 'x'" class="primary block" :disabled="!canEnter('yaxis')" @click="goTo('yaxis')">Next: Y axis</button>
+        <button v-else class="primary block" :disabled="!canEnter('baseline')" @click="goTo('baseline')">Next: baseline</button>
+      </section>
+
+      <!-- Step 5: Baseline -->
+      <section v-if="session.step === 'baseline'" class="panel">
+        <div class="panel-head">
+          <h2>Baseline <span class="count">{{ session.baseline?.length ?? 0 }}</span></h2>
+          <div class="tools">
+            <button class="ghost small" title="Undo (Ctrl+Z)" :disabled="!activeHistory?.canUndo" @click="undo">Undo</button>
+            <button class="ghost small" title="Redo (Ctrl+Shift+Z)" :disabled="!activeHistory?.canRedo" @click="redo">Redo</button>
+          </div>
+        </div>
+        <p class="note">Drag the squares onto the spectrum's baseline, the level it returns to between bands. <b>Right-click</b> to add an anchor where the baseline bends. The line is straight between anchors and flat beyond the outer ones.</p>
+        <p class="hint"><b>Click</b> to select; Shift+click or drag a box for more. <b>Delete</b> removes.</p>
+        <table class="peaks anchors" v-if="session.baseline?.length">
+          <thead><tr><th>{{ xUnit.quantity }} ({{ xUnit.label }})</th><th>{{ yUnit.label }}</th><th><span class="visually-hidden">Delete</span></th></tr></thead>
+          <tbody>
+            <tr v-for="anchor in baselineRows" :key="anchor.id" :class="{ selected: isSelected(anchor.id) }" @click="clickRow(anchor.id, $event)">
+              <td class="num">{{ formatX(anchor.x) }}</td>
+              <td class="num">{{ formatY(anchor.y) }}</td>
+              <td class="del"><button class="remove" :aria-label="`Delete anchor at ${formatX(anchor.x)}`" @click.stop="deleteItems([anchor.id])">×</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-else class="muted">No baseline. Right-click on the spectrum to add an anchor.</p>
+        <p class="muted small-text">Peak intensities are rated by their absorbance above this line, compared with the strongest peak.</p>
+        <button class="primary block" :disabled="!canEnter('peaks')" @click="goTo('peaks')">Continue to peaks</button>
+      </section>
+
+      <!-- Step 6: Peaks -->
+      <section v-if="session.step === 'peaks'" class="panel">
+        <div class="panel-head">
+          <h2>Peaks <span class="count">{{ session.points.length }}</span></h2>
+          <div class="tools">
+            <button class="ghost small" title="Undo (Ctrl+Z)" :disabled="!activeHistory?.canUndo" @click="undo">Undo</button>
+            <button class="ghost small" title="Redo (Ctrl+Shift+Z)" :disabled="!activeHistory?.canRedo" @click="redo">Redo</button>
+          </div>
+        </div>
+        <p class="hint"><b>Right-click</b> to add. <b>Click</b> to select; Shift+click or drag a box on the graph for more. In the list, <b>Ctrl+click</b> adds a row and <b>Shift+click</b> selects a range. <b>Drag</b> to move. <b>Delete</b> removes.</p>
+        <p v-if="!session.baseline?.length" class="muted small-text">Intensity is rated automatically once a <button class="link" @click="goTo('baseline')">baseline</button> is marked.</p>
+
+        <table class="peaks">
+          <thead>
+            <tr>
+              <th><button class="sort" :title="`${xUnit.quantity} (${xUnit.label})`" @click="sortBy('x')">{{ xUnit.label }} <span class="arrow">{{ sortMark('x') }}</span></button></th>
+              <th><button class="sort" :title="`${yUnit.quantity} (${yUnit.label})`" @click="sortBy('y')">{{ yUnit.label }} <span class="arrow">{{ sortMark('y') }}</span></button></th>
+              <th class="text" title="Intensity: strong, medium or weak. 'auto' is worked out from the baseline.">Int.</th>
+              <th class="text">Width</th>
+              <th class="text" title="Shoulder / split (doublet)">Notes</th>
+              <th><span class="visually-hidden">Delete</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.id" :data-peak="row.id" :class="{ selected: isSelected(row.id) }" @click="clickRow(row.id, $event)">
+              <td class="num">{{ formatX(row.x) }}</td>
+              <td class="num">{{ formatY(row.y) }}</td>
+              <td class="pick" @click.stop>
+                <select :aria-label="`Intensity of peak at ${formatX(row.x)}`" :class="{ auto: !row.intensityChoice }"
+                        :value="row.intensityChoice" @change="setPeakField(row.id, 'intensity', $event.target.value)">
+                  <option value="">{{ row.autoIntensity ?? '–' }} auto</option>
+                  <option v-for="level in INTENSITIES" :key="level.id" :value="level.id">{{ level.id }}</option>
+                </select>
+              </td>
+              <td class="pick" @click.stop>
+                <select :aria-label="`Width of peak at ${formatX(row.x)}`" :value="row.width" @change="setPeakField(row.id, 'width', $event.target.value)">
+                  <option value="">–</option>
+                  <option v-for="width in WIDTHS" :key="width.id" :value="width.id">{{ width.label }}</option>
+                </select>
+              </td>
+              <td class="flags" @click.stop>
+                <button class="flag" :class="{ on: row.shoulder }" :aria-pressed="row.shoulder" title="Shoulder" @click="setPeakField(row.id, 'shoulder', !row.shoulder)">sh</button>
+                <button class="flag" :class="{ on: row.split }" :aria-pressed="row.split" title="Split (doublet)" @click="setPeakField(row.id, 'split', !row.split)">split</button>
+              </td>
+              <td class="del"><button class="remove" :aria-label="`Delete peak at ${formatX(row.x)}`" @click.stop="deleteItems([row.id])">×</button></td>
+            </tr>
+            <tr v-if="!rows.length"><td colspan="6" class="empty">No peaks yet. Right-click on the spectrum to add one.</td></tr>
+          </tbody>
+        </table>
+
+        <!-- Edit every selected peak at once -->
+        <div class="bulk" v-if="selectedPoints.length">
+          <div class="bulk-head">
+            <b>{{ selectedPoints.length }} selected</b>
+            <button class="ghost small" @click="deleteItems(ui.selection)">Delete</button>
+          </div>
+          <div class="bulk-row">
+            <label for="bulk-intensity">Intensity
+              <select id="bulk-intensity" :value="commonValue('intensity')" @change="setSelectedField('intensity', $event.target.value)">
+                <option value="mixed" disabled hidden>mixed</option>
+                <option value="">auto</option>
+                <option v-for="level in INTENSITIES" :key="level.id" :value="level.id">{{ level.label }}</option>
+              </select>
+            </label>
+            <label for="bulk-width">Width
+              <select id="bulk-width" :value="commonValue('width')" @change="setSelectedField('width', $event.target.value)">
+                <option value="mixed" disabled hidden>mixed</option>
+                <option value="">–</option>
+                <option v-for="width in WIDTHS" :key="width.id" :value="width.id">{{ width.label }}</option>
+              </select>
+            </label>
+            <div class="bulk-flags" role="group" aria-label="Notes">
+              <span>Notes</span>
+              <div>
+                <button class="flag" :class="flagState('shoulder')" :aria-pressed="flagState('shoulder') === 'on'" title="Shoulder: on for all selected, or off if all have it" @click="toggleSelectedFlag('shoulder')">sh</button>
+                <button class="flag" :class="flagState('split')" :aria-pressed="flagState('split') === 'on'" title="Split: on for all selected, or off if all have it" @click="toggleSelectedFlag('split')">split</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="primary block" :disabled="!rows.length" @click="goTo('export')">Export {{ rows.length }} {{ rows.length === 1 ? 'peak' : 'peaks' }}</button>
+      </section>
+
+      <!-- Step 7: Export -->
+      <section v-if="session.step === 'export'" class="panel">
+        <h2>Export</h2>
+        <label>Content</label>
+        <div class="segmented wide" role="group" aria-label="Export content">
+          <button :class="{ on: exportContent === 'peaks' }" :aria-pressed="exportContent === 'peaks'" @click="setExportContent('peaks')">Peaks</button>
+          <button :class="{ on: exportContent === 'baseline' }" :aria-pressed="exportContent === 'baseline'" :disabled="!session.baseline?.length" @click="setExportContent('baseline')">Baseline</button>
+        </div>
+        <label>Format</label>
+        <div class="segmented wide" role="group" aria-label="Export format">
+          <button :class="{ on: exportFormat === 'csv' }" :aria-pressed="exportFormat === 'csv'" @click="exportFormat = 'csv'">CSV</button>
+          <button :class="{ on: exportFormat === 'md' }" :aria-pressed="exportFormat === 'md'" @click="exportFormat = 'md'">Markdown</button>
+          <button :class="{ on: exportFormat === 'report' }" :aria-pressed="exportFormat === 'report'" :disabled="exportContent !== 'peaks'" @click="exportFormat = 'report'">Report</button>
+        </div>
+        <p class="muted small-text">
+          <template v-if="exportContent === 'peaks'">
+            {{ rows.length }} {{ rows.length === 1 ? 'peak' : 'peaks' }}, sorted by {{ session.sort.key === 'x' ? xUnit.quantity.toLowerCase() : yUnit.quantity.toLowerCase() }}
+            ({{ session.sort.dir === 'asc' ? 'ascending' : 'descending' }}) as in the Peaks tab.
+          </template>
+          <template v-else>{{ session.baseline.length }} baseline anchors, highest {{ xUnit.quantity.toLowerCase() }} first.</template>
+          <template v-if="exportFormat === 'md'"> Columns are padded so the table lines up as plain text.</template>
+          <template v-else-if="exportFormat === 'csv'"> Units are written in plain ASCII (cm^-1) so spreadsheets read them correctly.</template>
+          <template v-else> The usual journal form: intensity (s, m, w), then width (br, sharp), then sh for shoulder and split.</template>
+        </p>
+        <div class="stack-buttons">
+          <button class="primary block" @click="copyExport">Copy to clipboard</button>
+          <button v-if="canDownload" class="ghost block" :title="exportFilename" @click="downloadExport">Download .{{ exportExtension }}</button>
+        </div>
+      </section>
+
+      <p v-if="!ui.storageAvailable" class="muted small-text">This browser isn't saving your work, so it will be lost when the tab closes.</p>
+
+      <p class="ai-note">This app was generated with AI (Claude, by Anthropic). Check peak positions and intensities against the original spectrum before relying on them.</p>
+    </aside>
+  </main>
+
+  <!-- Settings -->
+  <dialog ref="settingsDialog" class="modal" v-cloak @click.self="closeSettings">
+    <form method="dialog" @submit.prevent="closeSettings">
+      <h2>Settings</h2>
+
+      <h3>Units</h3>
+      <div class="pair">
+        <label for="set-x-unit">Default X unit
+          <select id="set-x-unit" v-model="settings.xUnit">
+            <option v-for="unit in X_UNITS" :key="unit.id" :value="unit.id">{{ unit.quantity }} ({{ unit.label }})</option>
+          </select>
+        </label>
+        <label for="set-y-unit">Default Y unit
+          <select id="set-y-unit" v-model="settings.yUnit">
+            <option v-for="unit in Y_UNITS" :key="unit.id" :value="unit.id">{{ unit.quantity }} ({{ unit.label }})</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted small-text">Defaults apply to new spectra. Change the current spectrum's units in the axis tabs.</p>
+      <div class="pair">
+        <label for="set-x-dec">X decimals
+          <input id="set-x-dec" type="number" min="0" max="4" v-model.number="settings.xDecimals">
+        </label>
+        <label for="set-y-dec">Y decimals
+          <input id="set-y-dec" type="number" min="0" max="4" v-model.number="settings.yDecimals">
+        </label>
+      </div>
+
+      <h3>Calibration fit</h3>
+      <label for="set-warn">Warn when a tick is more than this far off (% of the axis)
+        <input id="set-warn" type="number" min="0" step="0.1" v-model.number="settings.warnPercent">
+      </label>
+      <label class="check" for="set-popup">
+        <input id="set-popup" type="checkbox" v-model="settings.warnPopup"> Ask before continuing past a poorly fitting axis
+      </label>
+      <label class="check" for="set-block">
+        <input id="set-block" type="checkbox" v-model="settings.blockEnabled"> Don't allow continuing above
+        <input id="set-block-pct" class="inline-number" type="number" min="0" step="0.5" v-model.number="settings.blockPercent" :disabled="!settings.blockEnabled" aria-label="Block limit in percent">%
+      </label>
+
+      <h3>Peak intensity</h3>
+      <p class="muted small-text">Measured as absorbance above the baseline, as a share of the strongest peak.</p>
+      <div class="pair">
+        <label for="set-strong">Strong at or above (%)
+          <input id="set-strong" type="number" min="0" max="100" step="5" v-model.number="settings.strongPercent">
+        </label>
+        <label for="set-weak">Weak below (%)
+          <input id="set-weak" type="number" min="0" max="100" step="5" v-model.number="settings.weakPercent">
+        </label>
+      </div>
+
+      <h3>View</h3>
+      <label for="set-margin">Margin around the plot: {{ settings.marginPercent }}%
+        <input id="set-margin" type="range" min="0" max="30" step="1" v-model.number="settings.marginPercent">
+      </label>
+      <label class="check" for="set-labels"><input id="set-labels" type="checkbox" v-model="settings.showLabels"> Label peaks on the graph</label>
+      <label class="check" for="set-rulers"><input id="set-rulers" type="checkbox" v-model="settings.showRulers"> Rulers</label>
+      <label class="check" for="set-cursor"><input id="set-cursor" type="checkbox" v-model="settings.showCursorGuides"> Guides through the cursor</label>
+      <label class="check" for="set-selguides"><input id="set-selguides" type="checkbox" v-model="settings.showSelectionGuides"> Guides through selected peaks</label>
+      <label class="check" for="set-baseline"><input id="set-baseline" type="checkbox" v-model="settings.showBaselineInPeaks"> Show the baseline while picking peaks</label>
+
+      <button class="primary block" type="submit">Done</button>
+    </form>
+  </dialog>
+
+  <!-- Poor-fit confirmation -->
+  <dialog ref="confirmDialog" class="modal" v-cloak @cancel.prevent="answerConfirm(false)">
+    <h2>{{ confirmState.title }}</h2>
+    <ul class="confirm-items"><li v-for="item in confirmState.items" :key="item">{{ item }}</li></ul>
+    <p>{{ confirmState.message }}</p>
+    <p class="muted small-text">You can turn this question off in Settings.</p>
+    <div class="pair">
+      <button class="ghost" @click="answerConfirm(false)">{{ confirmState.cancelLabel }}</button>
+      <button class="primary" @click="answerConfirm(true)">{{ confirmState.confirmLabel }}</button>
+    </div>
+  </dialog>
+
+  <div v-if="ui.toast" class="toast" role="status" v-cloak>{{ ui.toast }}</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/konva@9.3.6/konva.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjs@12.4.1/lib/browser/math.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -36,6 +36,8 @@ export const unitFor = (axis, id) => (axis === 'x' ? X_UNITS : Y_UNITS).find((un
 const DEFAULT_SETTINGS = {
   xUnit: 'cm-1',
   yUnit: 'pctT',
+  xScale: null,           // default axis scales for new spectra; null means the user picks each time
+  yScale: null,
   marginPercent: 12,
   xDecimals: 0,
   yDecimals: 1,
@@ -75,8 +77,8 @@ export function newSession() {
     image: null,        // { dataUrl, width, height, name }
     corners: null,      // { tl, tr, br, bl }, each { x, y } in image pixels
     axes: {
-      x: { unit: settings?.xUnit ?? DEFAULT_SETTINGS.xUnit, scale: null, ticks: defaultTicks() },  // scale: chosen by the user
-      y: { unit: settings?.yUnit ?? DEFAULT_SETTINGS.yUnit, scale: null, ticks: defaultTicks() },
+      x: { unit: settings?.xUnit ?? DEFAULT_SETTINGS.xUnit, scale: settings?.xScale ?? null, ticks: defaultTicks() },
+      y: { unit: settings?.yUnit ?? DEFAULT_SETTINGS.yUnit, scale: settings?.yScale ?? null, ticks: defaultTicks() },
     },
     baseline: null,     // anchors { id, u, v } in plot coordinates, once the Baseline step is visited
     points: [],         // peaks: { id, u, v, intensity, width, shoulder, split }

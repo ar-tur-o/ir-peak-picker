@@ -10,7 +10,7 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 
 1. **Import:** drop, choose or paste an image. A built-in sample spectrum is available for trying the app.
 2. **Frame:** drag four handles onto the corners of the plot box. A perspective transform straightens skewed, rotated or photographed plots.
-3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labelled ticks and type their values. There is no default scale: each axis must be set explicitly. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
+3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labelled ticks and type their values. By default no scale is preselected, so each axis is set explicitly; a default scale per axis can be chosen in Settings. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
 4. **Baseline:** place anchor points along the spectrum's baseline.
 5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once.
 6. **Export:** CSV, an aligned Markdown table, or a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak.

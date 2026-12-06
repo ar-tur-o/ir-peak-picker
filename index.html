@@ -282,7 +282,7 @@
     <form method="dialog" @submit.prevent="closeSettings">
       <h2>Settings</h2>
 
-      <h3>Units</h3>
+      <h3>Defaults for new spectra</h3>
       <div class="pair">
         <label for="set-x-unit">Default X unit
           <select id="set-x-unit" v-model="settings.xUnit">
@@ -295,7 +295,21 @@
           </select>
         </label>
       </div>
-      <p class="muted small-text">Defaults apply to new spectra. Change the current spectrum's units in the axis tabs.</p>
+      <div class="pair">
+        <label for="set-x-scale">Default X scale
+          <select id="set-x-scale" v-model="settings.xScale">
+            <option :value="null">None (choose each time)</option>
+            <option v-for="option in SCALE_OPTIONS" :key="option.id" :value="option.id">{{ option.label }}</option>
+          </select>
+        </label>
+        <label for="set-y-scale">Default Y scale
+          <select id="set-y-scale" v-model="settings.yScale">
+            <option :value="null">None (choose each time)</option>
+            <option v-for="option in SCALE_OPTIONS" :key="option.id" :value="option.id">{{ option.label }}</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted small-text">These apply to new spectra. Change the current spectrum's units and scales in the axis tabs.</p>
       <div class="pair">
         <label for="set-x-dec">X decimals
           <input id="set-x-dec" type="number" min="0" max="4" v-model.number="settings.xDecimals">

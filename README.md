@@ -27,7 +27,7 @@ Designed to work on a laptop trackpad as well as with a mouse.
 | Zoom | Pinch, Ctrl+scroll, `+` / `−`, or the toolbar |
 | Recenter (fit the plot to the view) | `0` or the toolbar |
 | Add a peak or baseline anchor | Double-click on empty space |
-| Suggest an assignment | Double-click a peak, or click its assignment in the list; click a suggestion to pick it, click it again to remove it |
+| Suggest an assignment | Double-click a peak, or use the Assignment column in the list (+ or the current assignment); click a suggestion to pick it, click it again to remove it |
 | Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
 | Delete | Delete or Backspace |

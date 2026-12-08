@@ -128,11 +128,14 @@ export const ASSIGNMENTS = [
 
 export const assignmentById = (id) => ASSIGNMENTS.find((entry) => entry.id === id) ?? null;
 
-/** A short label for tables and exports, e.g. "C=O stretch, aliphatic ketone". */
-export function assignmentLabel(entry) {
+/** The group and vibration, short: "C=O stretch". */
+export function assignmentGroup(entry) {
   const vibration = { stretching: 'stretch', bending: 'bend' }[entry.vibration] ?? entry.vibration;
-  return `${entry.group} ${vibration}, ${entry.compound}`;
+  return `${entry.group} ${vibration}`;
 }
+
+/** A short label for exports, e.g. "C=O stretch, aliphatic ketone". */
+export const assignmentLabel = (entry) => `${assignmentGroup(entry)}, ${entry.compound}`;
 
 // Peaks read off a scan are a little off, so bands are widened by this much (cm⁻¹)
 // when matching; single values a little more.

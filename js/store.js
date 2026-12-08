@@ -33,7 +33,7 @@ export const Y_UNITS = [
 
 export const unitFor = (axis, id) => (axis === 'x' ? X_UNITS : Y_UNITS).find((unit) => unit.id === id);
 
-const DEFAULT_SETTINGS = {
+export const DEFAULT_SETTINGS = {
   xUnit: 'cm-1',
   yUnit: 'pctT',
   xScale: null,           // default axis scales for new spectra; null means the user picks each time
@@ -50,7 +50,7 @@ const DEFAULT_SETTINGS = {
   strongPercent: 50,
   weakPercent: 20,
   checkTick: true,        // linear and log axes take a middle tick that checks the chosen scale
-  sidebarWidth: 400,
+  sidebarWidth: 460,
   sidebarOpen: true,
   // Peak columns included in CSV and Markdown exports
   exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true, assignment: true },
@@ -113,6 +113,8 @@ export async function restoreSaved() {
       settings.exportColumns = { ...DEFAULT_SETTINGS.exportColumns, ...savedSettings.exportColumns };
       if (savedSettings.showCursorGuides === false && savedSettings.showSelectionGuides === false) settings.showGuides = false;
       if (!X_UNITS.some((unit) => unit.id === settings.xUnit)) settings.xUnit = DEFAULT_SETTINGS.xUnit;
+      // The default width grew to fit the Assignment column; a width left at the old default follows.
+      if (savedSettings.sidebarWidth === 400) settings.sidebarWidth = DEFAULT_SETTINGS.sidebarWidth;
     }
     const savedSession = await storage.getItem('session');
     if (savedSession) {

@@ -3,7 +3,7 @@
 
 import {
   STEPS, stepIndex, X_UNITS, Y_UNITS, unitFor, settings, session, ui,
-  resetSession, restoreSaved, startAutosave,
+  resetSession, restoreSaved, startAutosave, DEFAULT_SETTINGS,
 } from './store.js';
 import { fitAxis, usesMiddleTick, percent, SCALE_OPTIONS } from './axis.js';
 import { frameProblem, rectifiedLayout, rectifyImage } from './geometry.js';
@@ -12,7 +12,7 @@ import { PlotCanvas } from './canvas.js';
 import { toCSV, toMarkdown, toReport } from './export.js';
 import { baselineAt, toAbsorbance, classifyIntensity, descriptorList, INTENSITIES, WIDTHS } from './baseline.js';
 import { makeSampleSpectrum } from './sample.js';
-import { suggestAssignments, assignmentById, assignmentLabel, formatBand, SOURCE } from './assignments.js';
+import { suggestAssignments, assignmentById, assignmentLabel, assignmentGroup, formatBand, SOURCE } from './assignments.js';
 
 // A check tick further off than this (% of the axis length) gets a poor-fit warning.
 const WARN_PERCENT = 1.5;
@@ -122,8 +122,7 @@ const App = {
           id: point.id, x: x.toValue(point.u), y: value, baseline, strength,
           intensityChoice: point.intensity ?? '', width: point.width ?? '',
           shoulder: !!point.shoulder, split: !!point.split,
-          assignment: point.assignment ?? null,
-          assignmentLabel: point.assignment ? labelFor(point.assignment) : '',
+          ...assignmentFields(point.assignment),
         };
       });
 
@@ -446,7 +445,7 @@ const App = {
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', stop);
     }
-    const resetSidebar = () => { settings.sidebarWidth = 340; };
+    const resetSidebar = () => { settings.sidebarWidth = DEFAULT_SETTINGS.sidebarWidth; };
 
     // -----------------------------------------------------------------------
     // Settings, toasts, keyboard
@@ -501,10 +500,16 @@ const App = {
     // -----------------------------------------------------------------------
     // Suggested assignments: a menu next to a peak, from the reference table
 
-    const labelFor = (id) => {
-      const entry = assignmentById(id);
-      return entry ? assignmentLabel(entry) : '';
-    };
+    /** A peak's assignment for the table and exports: its id, full label, and the label in two parts. */
+    function assignmentFields(id) {
+      const entry = id ? assignmentById(id) : null;
+      return {
+        assignment: entry ? id : null,
+        assignmentLabel: entry ? assignmentLabel(entry) : '',
+        assignmentGroup: entry ? assignmentGroup(entry) : '',
+        assignmentCompound: entry ? entry.compound : '',
+      };
+    }
 
     /** The open menu's contents: the peak, and the table rows to offer for it. */
     const assignMenu = computed(() => {

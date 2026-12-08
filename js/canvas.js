@@ -400,10 +400,21 @@ export class PlotCanvas {
   // -------------------------------------------------------------------------
   // Mouse input
 
+  /**
+   * The shape under the pointer, or null. Items are redrawn whenever anything changes,
+   * and a redraw reaches the hit map only on the next frame, so a quick second click
+   * could miss a shape that is plainly there: the hit map is brought up to date first.
+   */
+  shapeAt(domEvent) {
+    this.stage.setPointersPositions(domEvent);
+    this.overlay.drawHit();
+    return this.stage.getIntersection(this.stage.getPointerPosition());
+  }
+
   onPointerDown(event) {
     if (!this.background) return;
     const evt = event.evt;
-    const target = event.target;
+    const target = this.shapeAt(evt) ?? this.stage;
     const kind = target.getAttr('kind');
     const at = this.pointer(evt);
     const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
@@ -489,7 +500,9 @@ export class PlotCanvas {
   onPointerUp(event) {
     const drag = this.drag;
     if (!drag || drag.type === 'grab') return; // a grab ends with a click, Enter or Esc
-    this.lastUpWasClick = drag.type === 'box' && !movedPastTolerance(drag.startClient, event);
+    // A press that didn't move: on empty space or on an item. Double-clicks need two of these.
+    this.lastUpWasClick = (drag.type === 'box' && !movedPastTolerance(drag.startClient, event))
+      || (drag.type === 'items' && !drag.moved);
     this.drag = null;
     this.hideLoupe();
     if (this.ui.dragging) {
@@ -523,11 +536,7 @@ export class PlotCanvas {
   /** Double-click on empty space adds an item, as long as neither click was part of a drag. */
   onDoubleClick(event) {
     if (!this.background || !this.editsItems() || !this.lastUpWasClick) return;
-    this.stage.setPointersPositions(event);
-    // The first click may have redrawn the items (selecting one does), so bring the hit
-    // map up to date before asking what is under the pointer.
-    this.overlay.drawHit();
-    const shape = this.stage.getIntersection(this.stage.getPointerPosition());
+    const shape = this.shapeAt(event);
     if (shape?.getAttr('kind') === 'item') {
       // Double-clicking a peak suggests assignments for it.
       if (this.mode === 'peaks') this.actions.openAssignments(shape.getAttr('itemId'));

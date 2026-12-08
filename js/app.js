@@ -13,6 +13,8 @@ import { toCSV, toMarkdown, toReport } from './export.js';
 import { baselineAt, toAbsorbance, classifyIntensity, descriptorList, INTENSITIES, WIDTHS } from './baseline.js';
 import { makeSampleSpectrum } from './sample.js';
 import { suggestAssignments, assignmentById, assignmentLabel, assignmentGroup, formatBand, SOURCE } from './assignments.js';
+import { MARKUP_COLORS, DEFAULT_TEXT, DEFAULT_PICTURE_WIDTH, pictureFromFile, pictureFromSmiles } from './markup.js';
+import { renderPlotImage } from './export-image.js';
 
 // A check tick further off than this (% of the axis length) gets a poor-fit warning.
 const WARN_PERCENT = 1.5;
@@ -30,7 +32,7 @@ const App = {
 
     const dragOver = ref(false);
     const busy = ref('');
-    const exportFormat = ref('csv');      // 'csv' | 'md' | 'report'
+    const exportFormat = ref('csv');      // 'csv' | 'md' | 'report' | 'png'
     const canDownload = ref(!window.claude); // outside Claude a plain link download works
 
     let plotCanvas = null;
@@ -45,17 +47,20 @@ const App = {
       x: new History({ read: () => JSON.stringify(session.axes.x), write: (json) => { session.axes.x = JSON.parse(json); } }),
       y: new History({ read: () => JSON.stringify(session.axes.y), write: (json) => { session.axes.y = JSON.parse(json); } }),
       baseline: new History({ read: () => JSON.stringify(session.baseline), write: (json) => { session.baseline = JSON.parse(json); } }),
-      peaks: new History({ read: () => JSON.stringify(session.points), write: restorePoints }),
+      peaks: new History({ read: () => JSON.stringify(session.points), write: (json) => restoreItems('points', json) }),
+      markup: new History({ read: () => JSON.stringify(session.markup), write: (json) => restoreItems('markup', json) }),
     };
 
-    function restorePoints(json) {
-      session.points = JSON.parse(json);
-      const ids = new Set(session.points.map((point) => point.id));
+    function restoreItems(key, json) {
+      session[key] = JSON.parse(json);
+      const ids = new Set(session[key].map((item) => item.id));
       ui.selection = ui.selection.filter((id) => ids.has(id));
     }
 
-    const activeHistory = computed(() =>
-      ({ frame: histories.frame, xaxis: histories.x, yaxis: histories.y, baseline: histories.baseline, peaks: histories.peaks })[session.step]);
+    const activeHistory = computed(() => ({
+      frame: histories.frame, xaxis: histories.x, yaxis: histories.y,
+      baseline: histories.baseline, peaks: histories.peaks, markup: histories.markup,
+    })[session.step]);
 
     // Changes are committed once they settle: when a drag ends, or after a short pause in
     // typing. While something is being dragged nothing is committed, so a whole drag is one step.
@@ -99,6 +104,7 @@ const App = {
         yaxis: framed && axisReady('x'),
         baseline: framed && axisReady('x') && axisReady('y'),
         peaks: framed && axisReady('x') && axisReady('y'),
+        markup: framed && axisReady('x') && axisReady('y'),
         export: framed && axisReady('x') && axisReady('y'),
       }[step];
     };
@@ -158,7 +164,7 @@ const App = {
       ui.assignFor = null;
       if (step === 'baseline' && !session.baseline) createDefaultBaseline();
       // These steps can't be used without the sidebar, so it opens for them.
-      if (['xaxis', 'yaxis', 'export'].includes(step)) settings.sidebarOpen = true;
+      if (['xaxis', 'yaxis', 'markup', 'export'].includes(step)) settings.sidebarOpen = true;
       session.step = step;
       showStep();
     }
@@ -226,7 +232,10 @@ const App = {
 
     window.addEventListener('paste', (event) => {
       const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
-      if (file) useFile(file);
+      if (!file) return;
+      // In Markup a pasted picture is added to the plot; anywhere else it replaces the scan.
+      if (session.step === 'markup') addPicture(file);
+      else useFile(file);
     });
 
     // -----------------------------------------------------------------------
@@ -234,7 +243,7 @@ const App = {
     // Both are "items" with { id, u, v }; the current step decides which list is edited.
 
     const isSelected = (id) => ui.selection.includes(id);
-    const itemsKey = () => (session.step === 'baseline' ? 'baseline' : 'points');
+    const itemsKey = () => ({ baseline: 'baseline', markup: 'markup' })[session.step] ?? 'points';
 
     function select(ids) {
       ui.selection = ids;
@@ -248,6 +257,9 @@ const App = {
       const id = session.nextId++;
       if (itemsKey() === 'baseline') {
         session.baseline = [...(session.baseline ?? []), { id, u, v }];
+      } else if (itemsKey() === 'markup') {
+        session.markup.push({ id, kind: 'text', u, v, ...DEFAULT_TEXT });
+        editMarkup(id);
       } else {
         session.points.push({ id, u, v, intensity: null, width: null, shoulder: false, split: false });
       }
@@ -301,7 +313,7 @@ const App = {
     let rangeStart = null;
 
     function clickRow(id, event) {
-      const ordered = (session.step === 'baseline' ? baselineRows.value : rows.value).map((row) => row.id);
+      const ordered = ({ baseline: baselineRows.value, markup: session.markup }[session.step] ?? rows.value).map((row) => row.id);
       const adding = event.ctrlKey || event.metaKey;
 
       if (event.shiftKey && ordered.includes(rangeStart)) {
@@ -389,6 +401,7 @@ const App = {
       settings.exportColumns[key] && Object.values(settings.exportColumns).filter(Boolean).length === 1;
 
     const exportText = computed(() => {
+      if (exportFormat.value === 'png') return '';
       if (exportFormat.value === 'report') {
         return toReport(xUnit.value.label, rows.value.map((row) => ({ value: formatX(row.x), descriptors: descriptorList(row) })));
       }
@@ -397,11 +410,20 @@ const App = {
       return ascii ? toCSV(columns, cells) : toMarkdown(columns, cells);
     });
 
-    const exportExtension = computed(() => ({ csv: 'csv', md: 'md', report: 'txt' })[exportFormat.value]);
+    const exportExtension = computed(() => ({ csv: 'csv', md: 'md', report: 'txt', png: 'png' })[exportFormat.value]);
     const exportFilename = computed(() =>
-      `${(session.image?.name || 'spectrum').replace(/[^\w.-]+/g, '-')}-peaks.${exportExtension.value}`);
+      `${(session.image?.name || 'spectrum').replace(/[^\w.-]+/g, '-')}-${exportFormat.value === 'png' ? 'plot' : 'peaks'}.${exportExtension.value}`);
 
     async function copyExport() {
+      if (exportFormat.value === 'png') {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportImageBlob })]);
+          toast('Copied.');
+        } catch {
+          toast('Copying the image was blocked here. Use Download instead.');
+        }
+        return;
+      }
       try {
         await navigator.clipboard.writeText(exportText.value);
         toast('Copied.');
@@ -418,7 +440,8 @@ const App = {
 
     async function downloadExport() {
       const filename = exportFilename.value;
-      const data = exportText.value;
+      const data = exportFormat.value === 'png' ? exportImageBlob : exportText.value;
+      if (!data) return;
       if (!downloads) return downloadWithLink(filename, data);
       try {
         await downloads.save({ filename, data });
@@ -468,7 +491,7 @@ const App = {
     const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
     const hasCanvas = computed(() => !!session.image && !['import', 'export'].includes(session.step));
     // Matches PlotCanvas.rulersVisible: rulers are drawn while editing baseline anchors or peaks.
-    const rulersShown = computed(() => settings.showRulers && ['baseline', 'peaks'].includes(session.step));
+    const rulersShown = computed(() => settings.showRulers && ['baseline', 'peaks', 'markup'].includes(session.step));
 
     // Keep the current tab in view when the tab row scrolls.
     watch(() => session.step, () => nextTick(() => {
@@ -491,7 +514,7 @@ const App = {
       if (command && key === 'z') { event.preventDefault(); return event.shiftKey ? redo() : undo(); }
       if (command && key === 'y') { event.preventDefault(); return redo(); }
       if (event.key === 'Escape' && ui.assignFor !== null) { ui.assignFor = null; return; }
-      if (session.step !== 'peaks' && session.step !== 'baseline') return;
+      if (!['peaks', 'baseline', 'markup'].includes(session.step)) return;
       if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); deleteItems(ui.selection); }
       if (command && key === 'a') { event.preventDefault(); select((session[itemsKey()] ?? []).map((item) => item.id)); }
       if (event.key === 'Escape') select([]);
@@ -571,6 +594,124 @@ const App = {
       if (ui.assignFor !== null && !assignMenuEl.value?.contains(event.target)) ui.assignFor = null;
     }, true);
 
+    // -----------------------------------------------------------------------
+    // Markup: text, images and structures over the plot (see markup.js)
+
+    const markupFileInput = ref(null);
+    const smilesInput = ref('');      // the "Add structure" field
+    const smilesError = ref('');
+    const editSmilesError = ref('');  // for the selected structure's own field
+
+    /** The one selected markup item, for the settings in the sidebar. */
+    const selectedMarkup = computed(() => (session.step === 'markup' && ui.selection.length === 1
+      ? session.markup.find((item) => item.id === ui.selection[0]) ?? null : null));
+
+    const markupName = (item) => ({
+      text: item.text?.split('\n')[0] || '(empty text)',
+      image: 'Image',
+      structure: `Structure: ${item.smiles}`,
+    })[item.kind];
+
+    /** Add text in the middle of the view (double-click or T add it at the pointer instead). */
+    const addText = () => addItem(plotCanvas.viewCentrePlot());
+
+    async function addPicture(file) {
+      if (!file?.type.startsWith('image/')) return toast('Choose an image file (PNG, JPEG, WebP…).');
+      try {
+        placePicture({ kind: 'image', opacity: 1, ...(await pictureFromFile(file)) });
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+    const onMarkupFileChosen = (event) => { addPicture(event.target.files[0]); event.target.value = ''; };
+
+    async function addStructure() {
+      try {
+        const picture = await pictureFromSmiles(smilesInput.value);
+        placePicture({ kind: 'structure', smiles: smilesInput.value.trim(), opacity: 1, ...picture });
+        smilesInput.value = '';
+        smilesError.value = '';
+      } catch (error) {
+        smilesError.value = error.message;
+      }
+    }
+
+    /** Put a picture in the middle of the view, at its default width, and select it. */
+    function placePicture(fields) {
+      const id = session.nextId++;
+      const { plot } = rectified.layout;
+      const { u, v } = plotCanvas.viewCentrePlot();
+      const w = DEFAULT_PICTURE_WIDTH[fields.kind];
+      const h = (w * plot.w * fields.aspect) / plot.h; // its height, as a share of the plot's height
+      session.markup.push({ id, u: u - w / 2, v: v + h / 2, w, ...fields });
+      ui.selection = [id];
+      histories.markup.commit();
+    }
+
+    /** Redraw the selected structure from edited SMILES; a bad edit keeps the old drawing. */
+    async function updateStructure(smiles) {
+      const item = selectedMarkup.value;
+      if (!item || smiles.trim() === item.smiles) return;
+      try {
+        Object.assign(item, await pictureFromSmiles(smiles), { smiles: smiles.trim() });
+        editSmilesError.value = '';
+      } catch (error) {
+        editSmilesError.value = error.message;
+      }
+    }
+
+    /** Select an item and put the cursor in its main field (double-clicking it does this). */
+    async function editMarkup(id) {
+      ui.selection = [id];
+      settings.sidebarOpen = true;
+      editSmilesError.value = '';
+      await nextTick();
+      const field = document.querySelector('#markup-text, #markup-smiles');
+      field?.focus();
+      field?.select?.();
+    }
+
+    // -----------------------------------------------------------------------
+    // Exported picture (PNG): rendered off screen, previewed in the Export tab
+
+    const exportImageUrl = ref('');   // object URL of the current preview
+    let exportImageBlob = null;
+    let imageJob = 0;
+
+    async function refreshExportImage() {
+      if (session.step !== 'export' || exportFormat.value !== 'png' || !sourceImage || !calibrated.value) return;
+      const job = ++imageJob;
+      ensureRectified();
+      const { labels } = settings.exportImage;
+      const byId = new Map(rows.value.map((row) => [row.id, row]));
+      const peaks = session.points.map((point) => {
+        const row = byId.get(point.id);
+        let label = '';
+        if (row && labels !== 'none') label = formatX(row.x);
+        if (row && labels === 'assignment' && row.assignmentGroup) label += `\n${row.assignmentGroup}`;
+        return { u: point.u, v: point.v, label };
+      });
+      try {
+        const blob = await renderPlotImage({
+          image: rectified.canvas, layout: rectified.layout, peaks,
+          baseline: session.baseline, markup: session.markup,
+          margin: settings.marginPercent / 100, options: { ...settings.exportImage },
+        });
+        if (job !== imageJob) return; // a newer one is on its way
+        if (exportImageUrl.value) URL.revokeObjectURL(exportImageUrl.value);
+        exportImageBlob = blob;
+        exportImageUrl.value = URL.createObjectURL(blob);
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    let imageTimer = null;
+    watch([exportFormat, () => session.step, () => settings.exportImage, rows, () => session.markup, () => session.baseline], () => {
+      clearTimeout(imageTimer);
+      imageTimer = setTimeout(refreshExportImage, 200);
+    }, { deep: true });
+
     // Keep the selected row visible when a peak is picked on the graph.
     watch(() => ui.selection.at(-1), (id) => nextTick(() => {
       document.querySelector(`[data-peak="${id}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -584,7 +725,7 @@ const App = {
         session, ui, settings,
         getModels: () => models.value,
         actions: {
-          addItem, select, toggleSelected, openAssignments,
+          addItem, select, toggleSelected, openAssignments, editMarkup,
           dragEnded: () => activeHistory.value?.commit(),
         },
         loupe: loupe.value,
@@ -606,6 +747,7 @@ const App = {
       watch(() => session.axes.x, () => scheduleCommit('x'), { deep: true });
       watch(() => session.axes.y, () => scheduleCommit('y'), { deep: true });
       watch(() => session.points, () => scheduleCommit('peaks'), { deep: true });
+      watch(() => session.markup, () => scheduleCommit('markup'), { deep: true });
       watch(() => session.corners, () => scheduleCommit('frame'), { deep: true });
       watch(() => session.baseline, () => scheduleCommit('baseline'), { deep: true });
       watch([session, ui, settings, models], () => plotCanvas.render(), { deep: true });
@@ -614,7 +756,7 @@ const App = {
 
     return {
       // refs
-      canvasHost, loupe, assignMenuEl, fileInput, settingsDialog,
+      canvasHost, loupe, assignMenuEl, fileInput, markupFileInput, settingsDialog,
       // state
       session, settings, ui, models, rows, baselineRows, busy, dragOver, frameError, exportFormat, exportText,
       exportFilename, exportExtension, canDownload, xUnit, yUnit, calibrated, currentAxis,
@@ -623,7 +765,7 @@ const App = {
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
       goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown,
-      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
+      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportImageUrl, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,
       formatX, formatY, copyExport, downloadExport, openSettings, closeSettings, startResize, resetSidebar,
@@ -650,9 +792,9 @@ function readAsDataUrl(file) {
   });
 }
 
-function downloadWithLink(filename, text) {
+function downloadWithLink(filename, data) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  link.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'text/plain' }));
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);

@@ -47,7 +47,8 @@
 
       <!-- Export: large preview in place of the canvas -->
       <div v-cloak v-if="session.step === 'export'" class="export-view">
-        <pre class="export-preview">{{ exportText }}</pre>
+        <img v-if="exportFormat === 'png'" class="export-image" :src="exportImageUrl || undefined" alt="Preview of the exported image">
+        <pre v-else class="export-preview">{{ exportText }}</pre>
       </div>
 
       <!-- Canvas toolbar: undo, zoom, sidebar -->
@@ -282,10 +283,71 @@
             </div>
           </div>
         </div>
-        <button class="primary block" :disabled="!rows.length" @click="goTo('export')">Export →</button>
+        <button class="primary block" @click="goTo('markup')">Markup →</button>
       </section>
 
-      <!-- Step 7: Export -->
+      <!-- Step 7: Markup -->
+      <section v-if="session.step === 'markup'" class="panel">
+        <h2>Markup <span class="count">{{ session.markup.length }}</span></h2>
+        <p class="hint"><b>Double-click</b> or press <b>T</b> to add text. <b>Drag</b> to move, or drag a corner of the selected item to resize it. Double-click an item to edit it. <b>Delete</b> removes.</p>
+        <div class="markup-add">
+          <button class="ghost" @click="addText">Add text</button>
+          <button class="ghost" @click="markupFileInput.click()">Add image…</button>
+          <input ref="markupFileInput" type="file" accept="image/*" hidden @change="onMarkupFileChosen">
+        </div>
+        <form class="smiles-form" @submit.prevent="addStructure">
+          <label for="smiles-new">Add a structure from SMILES
+            <span class="smiles-row">
+              <input id="smiles-new" v-model="smilesInput" spellcheck="false" autocomplete="off" placeholder="e.g. CN1C=NC2=C1C(=O)N(C(=O)N2C)C">
+              <button class="ghost" type="submit" :disabled="!smilesInput.trim()">Add</button>
+            </span>
+          </label>
+          <p v-if="smilesError" class="field-error" role="alert">{{ smilesError }}</p>
+          <p class="muted small-text">SMILES is a one-line text form of a structure. Copy it from PubChem or ChemDraw, or paste a picture of the structure instead (Ctrl+V).</p>
+        </form>
+
+        <ul v-if="session.markup.length" class="markup-list">
+          <li v-for="item in session.markup" :key="item.id" :class="{ selected: isSelected(item.id) }" @click="clickRow(item.id, $event)">
+            <span class="kind">{{ item.kind === 'text' ? 'T' : item.kind === 'image' ? '▣' : '⌬' }}</span>
+            <span class="name">{{ markupName(item) }}</span>
+          </li>
+        </ul>
+
+        <!-- Settings of the one selected item -->
+        <div v-if="selectedMarkup" class="markup-edit">
+          <template v-if="selectedMarkup.kind === 'text'">
+            <label for="markup-text">Text
+              <textarea id="markup-text" v-model="selectedMarkup.text" rows="2"></textarea>
+            </label>
+            <div class="pair">
+              <label for="markup-size">Size: {{ Math.round(selectedMarkup.size * 1000) / 10 }}% of plot height
+                <input id="markup-size" type="range" min="0.015" max="0.15" step="0.005" v-model.number="selectedMarkup.size">
+              </label>
+              <div>
+                <span class="label-text">Colour</span>
+                <div class="swatches" role="radiogroup" aria-label="Colour">
+                  <button v-for="color in MARKUP_COLORS" :key="color.id" class="swatch" role="radio" :title="color.label" :aria-label="color.label"
+                          :aria-checked="selectedMarkup.color === color.value" :style="{ background: color.value }" @click="selectedMarkup.color = color.value"></button>
+                </div>
+              </div>
+            </div>
+          </template>
+          <template v-else>
+            <label v-if="selectedMarkup.kind === 'structure'" for="markup-smiles">SMILES
+              <input id="markup-smiles" :value="selectedMarkup.smiles" spellcheck="false" autocomplete="off"
+                     @change="updateStructure($event.target.value)" @keydown.enter.prevent="updateStructure($event.target.value)">
+            </label>
+            <p v-if="selectedMarkup.kind === 'structure' && editSmilesError" class="field-error" role="alert">{{ editSmilesError }}</p>
+            <label for="markup-opacity">Opacity: {{ Math.round((selectedMarkup.opacity ?? 1) * 100) }}%
+              <input id="markup-opacity" type="range" min="0.1" max="1" step="0.05" v-model.number="selectedMarkup.opacity">
+            </label>
+          </template>
+        </div>
+
+        <button class="primary block" @click="goTo('export')">Export →</button>
+      </section>
+
+      <!-- Step 8: Export -->
       <section v-if="session.step === 'export'" class="panel">
         <h2>Export</h2>
         <label>Format</label>
@@ -293,15 +355,41 @@
           <button :class="{ on: exportFormat === 'csv' }" :aria-pressed="exportFormat === 'csv'" @click="exportFormat = 'csv'">CSV</button>
           <button :class="{ on: exportFormat === 'md' }" :aria-pressed="exportFormat === 'md'" @click="exportFormat = 'md'">Markdown</button>
           <button :class="{ on: exportFormat === 'report' }" :aria-pressed="exportFormat === 'report'" @click="exportFormat = 'report'">Report</button>
+          <button :class="{ on: exportFormat === 'png' }" :aria-pressed="exportFormat === 'png'" @click="exportFormat = 'png'">Image</button>
         </div>
-        <p class="muted small-text">
+        <template v-if="exportFormat === 'png'">
+          <p class="muted small-text">The straightened plot as a PNG, with the margin, so the axis labels are included. Rulers and guides are left out.</p>
+          <fieldset class="columns">
+            <legend>Show</legend>
+            <label class="check" for="img-markers"><input id="img-markers" type="checkbox" v-model="settings.exportImage.markers"> Peak markers</label>
+            <label class="check" for="img-baseline"><input id="img-baseline" type="checkbox" v-model="settings.exportImage.baseline"> Baseline</label>
+            <label class="check" for="img-markup"><input id="img-markup" type="checkbox" v-model="settings.exportImage.markup"> Markup (text, images, structures)</label>
+          </fieldset>
+          <div class="pair">
+            <label for="img-labels">Peak labels
+              <select id="img-labels" v-model="settings.exportImage.labels">
+                <option value="none">None</option>
+                <option value="wavenumber">{{ xUnit.quantity }}</option>
+                <option value="assignment">{{ xUnit.quantity }} and assignment</option>
+              </select>
+            </label>
+            <label for="img-scale">Resolution
+              <select id="img-scale" v-model.number="settings.exportImage.scale">
+                <option :value="1">1× (the scan's size)</option>
+                <option :value="2">2×</option>
+                <option :value="3">3×</option>
+              </select>
+            </label>
+          </div>
+        </template>
+        <p v-else class="muted small-text">
           {{ rows.length }} {{ rows.length === 1 ? 'peak' : 'peaks' }}, sorted by {{ session.sort.key === 'x' ? xUnit.quantity.toLowerCase() : yUnit.quantity.toLowerCase() }}
           ({{ session.sort.dir === 'asc' ? 'ascending' : 'descending' }}) as in the Peaks tab.
           <template v-if="exportFormat === 'md'"> Columns are padded so the table lines up as plain text.</template>
           <template v-else-if="exportFormat === 'csv'"> Units are written in plain ASCII (cm^-1) so spreadsheets read them correctly.</template>
           <template v-else> The usual journal form: intensity (s, m, w), then width (br, sharp), then sh for shoulder and split.</template>
         </p>
-        <fieldset v-if="exportFormat !== 'report'" class="columns">
+        <fieldset v-if="exportFormat === 'csv' || exportFormat === 'md'" class="columns">
           <legend>Columns</legend>
           <label v-for="column in EXPORT_COLUMNS" :key="column.key" class="check" :for="`col-${column.key}`">
             <input :id="`col-${column.key}`" type="checkbox" v-model="settings.exportColumns[column.key]" :disabled="isLastColumn(column.key)">
@@ -387,6 +475,7 @@
       <label class="check" for="set-rulers"><input id="set-rulers" type="checkbox" v-model="settings.showRulers"> Rulers</label>
       <label class="check" for="set-guides"><input id="set-guides" type="checkbox" v-model="settings.showGuides"> Guides through the cursor and selected points</label>
       <label class="check" for="set-baseline"><input id="set-baseline" type="checkbox" v-model="settings.showBaselineInPeaks"> Show the baseline while picking peaks</label>
+      <label class="check" for="set-markup"><input id="set-markup" type="checkbox" v-model="settings.showMarkupInPeaks"> Show markup while picking peaks</label>
 
       <button class="primary block" type="submit">Done</button>
     </form>
@@ -398,6 +487,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/konva@9.3.6/konva.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/smiles-drawer@2.1.7/dist/smiles-drawer.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mathjs@12.4.1/lib/browser/math.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>

@@ -7,7 +7,9 @@
 // Controls (laid out for trackpads as much as mice)
 //   Click                    select; Shift/Ctrl+click adds to the selection
 //   Drag                     move a handle, tick or the selected items; on empty space, select with a box
-//   Double-click                 add a peak (on a peak: suggest assignments) (Peaks step) or a baseline anchor (Baseline step)
+//   Double-click             add a peak (on a peak: suggest assignments), a baseline anchor, or text (Markup)
+//   T                        add text at the pointer (Markup)
+//   Drag a corner handle     resize the selected markup item
 //   G                        grab: the selection follows the pointer; click or Enter drops, Esc cancels
 //   Scroll / two fingers     pan (Shift+scroll pans sideways)
 //   Pinch / Ctrl+scroll      zoom around the pointer; also + and -, and 0 to fit
@@ -22,6 +24,7 @@ import { plotToView, viewToPlot } from './geometry.js';
 import { usesMiddleTick } from './axis.js';
 import { drawRulersAndGuides, RULER } from './rulers.js';
 import { baselineAt } from './baseline.js';
+import { markupNode } from './markup.js';
 
 const { Konva } = window;
 
@@ -47,7 +50,7 @@ export class PlotCanvas {
     this.screenLayer = new Konva.Layer({ listening: false });
     this.stage.add(this.imageLayer, this.overlay, this.screenLayer);
 
-    this.mode = 'import';     // 'frame' draws the scan; 'xaxis', 'yaxis', 'baseline' and 'peaks' the straightened plot
+    this.mode = 'import';     // 'frame' draws the scan; 'xaxis', 'yaxis', 'baseline', 'peaks' and 'markup' the straightened plot
     this.hover = null;        // pointer position in screen pixels, while over the canvas
     this.lastPointer = null;  // last known pointer position in screen pixels (kept after it leaves)
     this.background = null;   // { image, layout } – layout is null for the raw scan
@@ -137,6 +140,12 @@ export class PlotCanvas {
     return { x: bounds.left + onStage.x, y: bounds.top + onStage.y };
   }
 
+  /** The middle of what's on screen, in plot coordinates: where new markup is placed. */
+  viewCentrePlot() {
+    const at = this.toWorld({ x: this.stage.width() / 2, y: this.stage.height() / 2 });
+    return viewToPlot(this.background.layout, at.x, at.y);
+  }
+
   /** Zoom by a factor, keeping the point `around` (screen pixels) fixed. Defaults to the pointer, or the centre. */
   zoomBy(factor, around = this.hover ?? { x: this.stage.width() / 2, y: this.stage.height() / 2 }) {
     if (!this.background) return;
@@ -184,8 +193,15 @@ export class PlotCanvas {
       if (this.mode === 'yaxis') this.drawTicks('y');
       if (this.mode === 'baseline') this.drawBaseline({ editable: true });
       if (this.mode === 'peaks') {
+        if (this.settings.showMarkupInPeaks) this.drawMarkup({ editable: false });
         if (this.settings.showBaselineInPeaks) this.drawBaseline({ editable: false });
         this.drawPoints();
+      }
+      if (this.mode === 'markup') {
+        // The peaks and baseline for reference, not editable here.
+        if (this.settings.showBaselineInPeaks) this.drawBaseline({ editable: false });
+        this.drawPoints({ editable: false });
+        this.drawMarkup({ editable: true });
       }
     }
     if (this.drag?.type === 'box') this.drawBox();
@@ -193,14 +209,16 @@ export class PlotCanvas {
     this.renderScreen();
   }
 
-  /** The steps where items are added, selected and dragged: peaks, or baseline anchors. */
+  /** The steps where items are added, selected and dragged: peaks, baseline anchors or markup. */
   editsItems(mode = this.mode) {
-    return mode === 'peaks' || mode === 'baseline';
+    return mode === 'peaks' || mode === 'baseline' || mode === 'markup';
   }
 
   /** The items being edited in the current step. */
   items() {
-    return this.mode === 'baseline' ? (this.session.baseline ?? []) : this.session.points;
+    if (this.mode === 'baseline') return this.session.baseline ?? [];
+    if (this.mode === 'markup') return this.session.markup;
+    return this.session.points;
   }
 
   rulersVisible() {
@@ -219,7 +237,8 @@ export class PlotCanvas {
         layout: this.background.layout,
         hover: this.drag?.type === 'pan' ? null : this.hover,
       };
-      const points = this.items().filter((item) => selected.has(item.id));
+      // Guides mark selected peaks and anchors; markup items have no single point to mark.
+      const points = this.mode === 'markup' ? [] : this.items().filter((item) => selected.has(item.id));
       drawRulersAndGuides(this.screenLayer, view, this.getModels(), points, this.settings, themeColors(this.container));
     }
     this.screenLayer.batchDraw();
@@ -317,10 +336,10 @@ export class PlotCanvas {
     }
   }
 
-  drawPoints() {
+  drawPoints({ editable = true } = {}) {
     const { layout } = this.background;
     const models = this.getModels();
-    const selected = new Set(this.ui.selection);
+    const selected = new Set(editable ? this.ui.selection : []);
 
     for (const point of this.session.points) {
       const { x, y } = plotToView(layout, point.u, point.v);
@@ -342,8 +361,7 @@ export class PlotCanvas {
         strokeWidth: this.px(isSelected ? 2.5 : 1.5),
         fill: isSelected ? 'rgba(232,89,12,0.25)' : 'rgba(255,255,255,0.01)',
         hitStrokeWidth: this.px(10),
-        kind: 'item',
-        itemId: point.id,
+        ...(editable ? { kind: 'item', itemId: point.id } : { listening: false, opacity: 0.6 }),
       }));
       // A centre dot marks the exact position under the ring.
       this.overlay.add(new Konva.Circle({ x, y, radius: this.px(1.2), fill: COLORS.point, listening: false }));
@@ -353,6 +371,62 @@ export class PlotCanvas {
         this.addLabel(value, x, y - radius - this.px(18), 'center', COLORS.label);
       }
     }
+  }
+
+  /**
+   * Text, images and structures. In Markup they can be selected, moved and resized (a
+   * single selected item gets corner handles); elsewhere they are a faint, inert reference.
+   */
+  drawMarkup({ editable }) {
+    const { layout } = this.background;
+    const selected = new Set(editable ? this.ui.selection : []);
+    for (const item of this.session.markup ?? []) {
+      const node = markupNode(item, layout, { onLoad: () => this.render(), opacity: editable ? 1 : 0.45 });
+      if (!editable) {
+        node.listening(false);
+        this.overlay.add(node);
+        continue;
+      }
+      node.setAttrs({ kind: 'item', itemId: item.id });
+      this.overlay.add(node);
+      if (!selected.has(item.id)) continue;
+
+      if (this.ui.selection.length === 1 && !this.drag) {
+        this.overlay.add(this.resizeHandles(node, item));
+      } else {
+        const box = node.getClientRect({ relativeTo: this.overlay });
+        this.overlay.add(new Konva.Rect({
+          ...box, stroke: COLORS.active, strokeWidth: this.px(1.5), dash: [this.px(4), this.px(3)], listening: false,
+        }));
+      }
+    }
+  }
+
+  /** Corner handles that scale an item, keeping its proportions; the result is saved on release. */
+  resizeHandles(node, item) {
+    const handles = new Konva.Transformer({
+      nodes: [node],
+      keepRatio: true,
+      rotateEnabled: false,
+      flipEnabled: false,
+      enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+      anchorSize: 9,
+      anchorStroke: COLORS.active,
+      borderStroke: COLORS.active,
+      borderDash: [4, 3],
+      boundBoxFunc: (oldBox, newBox) => (newBox.width < 12 || newBox.height < 8 ? oldBox : newBox),
+    });
+    node.on('transformend', () => {
+      const factor = node.scaleX();
+      const { plot } = this.background.layout;
+      // The node's top-left corner, in plot coordinates.
+      item.u = (node.x() - plot.x) / plot.w;
+      item.v = 1 - (node.y() - plot.y) / plot.h;
+      if (item.kind === 'text') item.size *= factor;
+      else item.w *= factor;
+      this.actions.dragEnded();
+    });
+    return handles;
   }
 
   drawBox() {
@@ -414,7 +488,11 @@ export class PlotCanvas {
   onPointerDown(event) {
     if (!this.background) return;
     const evt = event.evt;
+    // A press on the canvas leaves any text field, so keys like Delete act on the canvas again.
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) document.activeElement.blur();
     const target = this.shapeAt(evt) ?? this.stage;
+    // Resize handles drive themselves.
+    if (target.getParent?.() instanceof Konva.Transformer) return;
     const kind = target.getAttr('kind');
     const at = this.pointer(evt);
     const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
@@ -538,8 +616,9 @@ export class PlotCanvas {
     if (!this.background || !this.editsItems() || !this.lastUpWasClick) return;
     const shape = this.shapeAt(event);
     if (shape?.getAttr('kind') === 'item') {
-      // Double-clicking a peak suggests assignments for it.
+      // Double-clicking a peak suggests assignments for it; a markup item opens its settings.
       if (this.mode === 'peaks') this.actions.openAssignments(shape.getAttr('itemId'));
+      if (this.mode === 'markup') this.actions.editMarkup(shape.getAttr('itemId'));
       return;
     }
     const at = this.pointer(event);
@@ -587,6 +666,12 @@ export class PlotCanvas {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     if (key === 'g') this.startGrab();
+    if (key === 't' && this.mode === 'markup' && this.background) {
+      event.preventDefault();
+      const screen = this.lastPointer ?? { x: this.stage.width() / 2, y: this.stage.height() / 2 };
+      const at = this.toWorld(screen);
+      this.actions.addItem(viewToPlot(this.background.layout, at.x, at.y));
+    }
     if (key === '+' || key === '=') this.zoomBy(1.25);
     if (key === '-' || key === '_') this.zoomBy(0.8);
     if (key === '0') this.fit();
@@ -644,10 +729,16 @@ export class PlotCanvas {
     const [top, bottom] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
     return this.items()
       .filter((item) => {
-        const { x, y } = plotToView(layout, item.u, item.v);
+        const { x, y } = this.mode === 'markup' ? this.markupCentre(item) : plotToView(layout, item.u, item.v);
         return x >= left && x <= right && y >= top && y <= bottom;
       })
       .map((item) => item.id);
+  }
+
+  /** The centre of a markup item's box, in view pixels. */
+  markupCentre(item) {
+    const box = markupNode(item, this.background.layout).getClientRect(); // a detached shape: in view pixels
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }
 
   // -------------------------------------------------------------------------

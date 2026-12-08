@@ -15,6 +15,7 @@ export const STEPS = [
   { id: 'yaxis', label: 'Y axis', axis: 'y' },
   { id: 'baseline', label: 'Baseline' },
   { id: 'peaks', label: 'Peaks' },
+  { id: 'markup', label: 'Markup' },
   { id: 'export', label: 'Export' },
 ];
 
@@ -46,6 +47,7 @@ export const DEFAULT_SETTINGS = {
   showRulers: true,
   showGuides: true,         // through the cursor and the selected points
   showBaselineInPeaks: true,
+  showMarkupInPeaks: true,  // your text, images and structures, faintly, while picking peaks
   // Automatic intensity, as a share of the strongest peak's absorbance above the baseline
   strongPercent: 50,
   weakPercent: 20,
@@ -54,6 +56,8 @@ export const DEFAULT_SETTINGS = {
   sidebarOpen: true,
   // Peak columns included in CSV and Markdown exports
   exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true, assignment: true },
+  // What the exported image (PNG) shows. labels: 'none' | 'wavenumber' | 'assignment'
+  exportImage: { markers: true, labels: 'wavenumber', baseline: true, markup: true, scale: 2 },
 };
 
 export const settings = reactive({ ...DEFAULT_SETTINGS });
@@ -61,7 +65,7 @@ export const settings = reactive({ ...DEFAULT_SETTINGS });
 export const session = reactive(newSession());
 
 export const ui = reactive({
-  selection: [],        // ids of selected peaks (or baseline anchors, in the Baseline step)
+  selection: [],        // ids of selected peaks (baseline anchors in Baseline, markup items in Markup)
   activeTick: null,     // { axis: 'x' | 'y', index } while a tick is being edited
   dragging: false,      // true while a handle, tick or peak is being dragged (or grabbed)
   grabbing: false,      // true while the selection follows the pointer after pressing G
@@ -83,6 +87,7 @@ export function newSession() {
     },
     baseline: null,     // anchors { id, u, v } in plot coordinates, once the Baseline step is visited
     points: [],         // peaks: { id, u, v, intensity, width, shoulder, split, assignment }
+    markup: [],         // text, images and structures drawn over the plot (see markup.js)
     nextId: 1,
     sort: { key: 'x', dir: 'desc' },
   };
@@ -111,6 +116,7 @@ export async function restoreSaved() {
       // added in later versions get their defaults.
       for (const key of Object.keys(DEFAULT_SETTINGS)) if (key in savedSettings) settings[key] = savedSettings[key];
       settings.exportColumns = { ...DEFAULT_SETTINGS.exportColumns, ...savedSettings.exportColumns };
+      settings.exportImage = { ...DEFAULT_SETTINGS.exportImage, ...savedSettings.exportImage };
       if (savedSettings.showCursorGuides === false && savedSettings.showSelectionGuides === false) settings.showGuides = false;
       if (!X_UNITS.some((unit) => unit.id === settings.xUnit)) settings.xUnit = DEFAULT_SETTINGS.xUnit;
       // The default width grew to fit the Assignment column; a width left at the old default follows.

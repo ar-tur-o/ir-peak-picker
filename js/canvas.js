@@ -7,7 +7,7 @@
 // Controls (laid out for trackpads as much as mice)
 //   Click                    select; Shift/Ctrl+click adds to the selection
 //   Drag                     move a handle, tick or the selected items; on empty space, select with a box
-//   Double-click                 add a peak (Peaks step) or a baseline anchor (Baseline step)
+//   Double-click                 add a peak (on a peak: suggest assignments) (Peaks step) or a baseline anchor (Baseline step)
 //   G                        grab: the selection follows the pointer; click or Enter drops, Esc cancels
 //   Scroll / two fingers     pan (Shift+scroll pans sideways)
 //   Pinch / Ctrl+scroll      zoom around the pointer; also + and -, and 0 to fit
@@ -123,7 +123,18 @@ export class PlotCanvas {
       layer.position({ x, y });
     }
     this.ui.zoom = scale;
+    this.ui.assignFor = null;   // the assignment menu is placed for the old view, so it closes
     this.render();
+  }
+
+  /** Where a peak is on screen, in client (viewport) pixels, or null if it isn't drawn. */
+  clientPointOf(id) {
+    const point = this.session.points.find((p) => p.id === id);
+    if (!point || !this.background || this.mode !== 'peaks') return null;
+    const view = plotToView(this.background.layout, point.u, point.v);
+    const onStage = this.overlay.getAbsoluteTransform().point(view);
+    const bounds = this.container.getBoundingClientRect();
+    return { x: bounds.left + onStage.x, y: bounds.top + onStage.y };
   }
 
   /** Zoom by a factor, keeping the point `around` (screen pixels) fixed. Defaults to the pointer, or the centre. */
@@ -513,8 +524,15 @@ export class PlotCanvas {
   onDoubleClick(event) {
     if (!this.background || !this.editsItems() || !this.lastUpWasClick) return;
     this.stage.setPointersPositions(event);
+    // The first click may have redrawn the items (selecting one does), so bring the hit
+    // map up to date before asking what is under the pointer.
+    this.overlay.drawHit();
     const shape = this.stage.getIntersection(this.stage.getPointerPosition());
-    if (shape?.getAttr('kind') === 'item') return;
+    if (shape?.getAttr('kind') === 'item') {
+      // Double-clicking a peak suggests assignments for it.
+      if (this.mode === 'peaks') this.actions.openAssignments(shape.getAttr('itemId'));
+      return;
+    }
     const at = this.pointer(event);
     this.actions.addItem(viewToPlot(this.background.layout, at.x, at.y));
   }

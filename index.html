@@ -67,6 +67,42 @@
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor"/><rect x="10" y="3" width="4" height="10" fill="currentColor" :opacity="settings.sidebarOpen ? 1 : 0.25"/></svg>
         </button>
       </div>
+      <!-- Suggested assignments for one peak (double-click it) -->
+      <div v-cloak v-if="assignMenu" ref="assignMenuEl" class="assign-menu" role="dialog" aria-label="Suggested assignments"
+           :style="{ left: `${assignMenuPosition.left}px`, top: `${assignMenuPosition.top}px` }">
+        <div class="assign-head">
+          <span><b>{{ formatX(assignMenu.row.x) }} {{ xUnit.label }}</b> <span class="muted">possible assignments</span></span>
+          <button class="tool" aria-label="Close" title="Close (Esc)" @click="ui.assignFor = null">×</button>
+        </div>
+        <div class="assign-scroll">
+          <table v-if="assignMenu.items.length" class="assign-table">
+            <thead><tr><th>cm⁻¹</th><th>Group</th><th>Compound class</th><th>Appearance</th></tr></thead>
+            <tbody>
+              <tr v-for="item in assignMenu.items" :key="item.entry.id" tabindex="0" role="button"
+                  :class="{ chosen: assignMenu.row.assignment === item.entry.id }" :aria-pressed="assignMenu.row.assignment === item.entry.id"
+                  :title="assignMenu.row.assignment === item.entry.id ? 'Click to remove this assignment' : 'Click to assign'"
+                  @click="setAssignment(item.entry.id)" @keydown.enter.prevent="setAssignment(item.entry.id)" @keydown.space.prevent="setAssignment(item.entry.id)">
+                <td class="num">
+                  <span v-for="(band, i) in item.entry.bands" :key="i" :class="{ hit: i === item.band }">{{ formatBand(band) }}</span>
+                  <span v-if="item.outside" class="tag">outside range</span>
+                </td>
+                <td>{{ item.entry.group }} <span class="muted">{{ item.entry.vibration }}</span></td>
+                <td>{{ item.entry.compound }}<span v-if="item.entry.comment" class="comment">{{ item.entry.comment }}</span></td>
+                <td :class="{ off: item.mismatches }" :title="item.mismatches ? 'Differs from this peak\'s intensity or width' : ''">
+                  {{ [item.entry.intensity, item.entry.shape].filter(Boolean).join(', ') || '–' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else class="assign-empty">Nothing in the table at this wavenumber.</p>
+        </div>
+        <p class="assign-foot">
+          Typical ranges only; confirm with other bands. From the
+          <a :href="ASSIGNMENT_SOURCE.url" target="_blank" rel="noopener">{{ ASSIGNMENT_SOURCE.title }}</a>
+          ({{ ASSIGNMENT_SOURCE.publisher }}, <a :href="ASSIGNMENT_SOURCE.licenseUrl" target="_blank" rel="noopener">{{ ASSIGNMENT_SOURCE.license }}</a>).
+        </p>
+      </div>
+
       <p v-cloak v-if="ui.grabbing" class="grab-chip">Moving {{ ui.selection.length }}. Click or Enter to drop, Esc to cancel.</p>
       <p v-if="busy" class="busy" v-cloak>{{ busy }}</p>
     </section>
@@ -170,7 +206,7 @@
         <div class="panel-head">
           <h2>Peaks <span class="count">{{ session.points.length }}</span></h2>
         </div>
-        <p class="hint"><b>Double-click</b> to add. <b>Click</b> to select; Shift+click or drag a box on the graph for more. In the list, <b>Ctrl+click</b> adds a row and <b>Shift+click</b> selects a range. <b>Drag</b> or press <b>G</b> to move: click or Enter drops, Esc cancels. <b>Delete</b> removes.</p>
+        <p class="hint"><b>Double-click</b> to add, or on a peak to suggest an assignment. <b>Click</b> to select; Shift+click or drag a box on the graph for more. In the list, <b>Ctrl+click</b> adds a row and <b>Shift+click</b> selects a range. <b>Drag</b> or press <b>G</b> to move: click or Enter drops, Esc cancels. <b>Delete</b> removes.</p>
         <p v-if="!session.baseline?.length" class="muted small-text">Intensity is rated automatically once a <button class="link" @click="goTo('baseline')">baseline</button> is marked.</p>
 
         <table class="peaks">
@@ -184,7 +220,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.id" :data-peak="row.id" :class="{ selected: isSelected(row.id) }" @click="clickRow(row.id, $event)">
+            <template v-for="row in rows" :key="row.id">
+            <tr :data-peak="row.id" :class="{ selected: isSelected(row.id), 'has-assignment': row.assignment }" @click="clickRow(row.id, $event)">
               <td class="num">{{ formatX(row.x) }}</td>
               <td class="num">{{ formatY(row.y) }}</td>
               <td class="pick" @click.stop>
@@ -205,7 +242,11 @@
                 <button class="flag" :class="{ on: row.split }" :aria-pressed="row.split" title="Split (doublet)" @click="setPeakField(row.id, 'split', !row.split)">split</button>
               </td>
             </tr>
-            <tr v-if="!rows.length"><td colspan="6" class="empty">No peaks yet. Right-click on the spectrum to add one.</td></tr>
+            <tr v-if="row.assignment" class="assign-line" :class="{ selected: isSelected(row.id) }" @click="clickRow(row.id, $event)">
+              <td colspan="5"><button class="assign-label" title="Change the assignment" @click.stop="openAssignments(row.id)">{{ row.assignmentLabel }}</button></td>
+            </tr>
+            </template>
+            <tr v-if="!rows.length"><td colspan="6" class="empty">No peaks yet. Double-click on the spectrum to add one.</td></tr>
           </tbody>
         </table>
 

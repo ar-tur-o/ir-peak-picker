@@ -12,7 +12,7 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 2. **Frame:** drag four handles onto the corners of the plot box. A perspective transform straightens skewed, rotated or photographed plots.
 3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labelled ticks and type their values. By default no scale is preselected, so each axis is set explicitly; a default scale per axis can be chosen in Settings. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
 4. **Baseline:** place anchor points along the spectrum's baseline.
-5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once.
+5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once. Double-click a peak to see possible assignments from a reference table (e.g. C=O stretch, aliphatic ketone) and pick one.
 6. **Export:** CSV, an aligned Markdown table, or a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak.
 
 Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, intensity thresholds and display options are set in Settings.
@@ -27,6 +27,7 @@ Designed to work on a laptop trackpad as well as with a mouse.
 | Zoom | Pinch, Ctrl+scroll, `+` / `−`, or the toolbar |
 | Recenter (fit the plot to the view) | `0` or the toolbar |
 | Add a peak or baseline anchor | Double-click on empty space |
+| Suggest an assignment | Double-click a peak, or click its assignment in the list; click a suggestion to pick it, click it again to remove it |
 | Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
 | Delete | Delete or Backspace |
@@ -64,6 +65,7 @@ Then open http://localhost:8000. Libraries load from the jsDelivr CDN, so an int
 | `js/rulers.js` | Rulers and guides |
 | `js/history.js` | Undo/redo |
 | `js/export.js` | CSV, Markdown and report output |
+| `js/assignments.js` | IR absorption reference table and assignment suggestions (CC BY-NC-SA 4.0, see below) |
 | `js/sample.js` | Generates the sample spectrum |
 
 Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [math.js](https://mathjs.org), [d3](https://d3js.org), [localForage](https://localforage.github.io/localForage/).
@@ -72,9 +74,12 @@ Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [math.js](h
 
 - Accuracy depends on the scan's resolution and on how carefully the frame, ticks and peaks are placed. Peaks are placed by hand; there is no automatic peak detection.
 - Peak width and notes are entered by hand; only intensity is calculated.
+- Suggested assignments are a lookup of typical ranges, not an identification. Ranges overlap, especially below 1500 cm⁻¹, so check a suggestion against the rest of the spectrum.
 - Saved work lives in one browser. It does not sync between devices.
 - Touch screens are not supported.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except `js/assignments.js`.
+
+`js/assignments.js` contains a table adapted from the [Infrared Spectroscopy Absorption Table](https://chem.libretexts.org/Ancillary_Materials/Reference/Reference_Tables/Spectroscopic_Reference_Tables/Infrared_Spectroscopy_Absorption_Table) (LibreTexts), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That file is under the same license: it may not be used commercially, and adaptations of it must be shared under CC BY-NC-SA 4.0. The changes made are listed at the top of the file. To use the rest of the app commercially, remove or replace that file.

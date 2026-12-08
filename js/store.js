@@ -53,7 +53,7 @@ const DEFAULT_SETTINGS = {
   sidebarWidth: 400,
   sidebarOpen: true,
   // Peak columns included in CSV and Markdown exports
-  exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true },
+  exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true, assignment: true },
 };
 
 export const settings = reactive({ ...DEFAULT_SETTINGS });
@@ -65,6 +65,7 @@ export const ui = reactive({
   activeTick: null,     // { axis: 'x' | 'y', index } while a tick is being edited
   dragging: false,      // true while a handle, tick or peak is being dragged (or grabbed)
   grabbing: false,      // true while the selection follows the pointer after pressing G
+  assignFor: null,      // id of the peak whose assignment menu is open
   zoom: 1,              // current canvas zoom (1 = one image pixel per screen pixel)
   storageAvailable: true,
   restored: false,      // true once a saved session has been loaded (or there was none)
@@ -81,7 +82,7 @@ export function newSession() {
       y: { unit: settings?.yUnit ?? DEFAULT_SETTINGS.yUnit, scale: settings?.yScale ?? null, ticks: defaultTicks() },
     },
     baseline: null,     // anchors { id, u, v } in plot coordinates, once the Baseline step is visited
-    points: [],         // peaks: { id, u, v, intensity, width, shoulder, split }
+    points: [],         // peaks: { id, u, v, intensity, width, shoulder, split, assignment }
     nextId: 1,
     sort: { key: 'x', dir: 'desc' },
   };

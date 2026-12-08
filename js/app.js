@@ -12,6 +12,7 @@ import { PlotCanvas } from './canvas.js';
 import { toCSV, toMarkdown, toReport } from './export.js';
 import { baselineAt, toAbsorbance, classifyIntensity, descriptorList, INTENSITIES, WIDTHS } from './baseline.js';
 import { makeSampleSpectrum } from './sample.js';
+import { suggestAssignments, assignmentById, assignmentLabel, formatBand, SOURCE } from './assignments.js';
 
 // A check tick further off than this (% of the axis length) gets a poor-fit warning.
 const WARN_PERCENT = 1.5;
@@ -23,6 +24,7 @@ const App = {
     // Template refs
     const canvasHost = ref(null);
     const loupe = ref(null);
+    const assignMenuEl = ref(null);
     const fileInput = ref(null);
     const settingsDialog = ref(null);
 
@@ -120,6 +122,8 @@ const App = {
           id: point.id, x: x.toValue(point.u), y: value, baseline, strength,
           intensityChoice: point.intensity ?? '', width: point.width ?? '',
           shoulder: !!point.shoulder, split: !!point.split,
+          assignment: point.assignment ?? null,
+          assignmentLabel: point.assignment ? labelFor(point.assignment) : '',
         };
       });
 
@@ -152,6 +156,7 @@ const App = {
     function goTo(step) {
       if (!canEnter(step)) return;
       if (step !== session.step) ui.selection = [];
+      ui.assignFor = null;
       if (step === 'baseline' && !session.baseline) createDefaultBaseline();
       // These steps can't be used without the sidebar, so it opens for them.
       if (['xaxis', 'yaxis', 'export'].includes(step)) settings.sidebarOpen = true;
@@ -360,6 +365,7 @@ const App = {
         { key: 'intensity', title: 'Intensity', align: 'left', cell: (row) => INTENSITIES.find((i) => i.id === row.intensity)?.label ?? '' },
         { key: 'width', title: 'Width', align: 'left', cell: (row) => row.width || '' },
         { key: 'notes', title: 'Notes', align: 'left', cell: notesText },
+        { key: 'assignment', title: 'Assignment', align: 'left', cell: (row) => row.assignmentLabel },
       ].filter((column) => settings.exportColumns[column.key]);
 
       return {
@@ -376,6 +382,7 @@ const App = {
       { key: 'intensity', label: 'Intensity' },
       { key: 'width', label: 'Width' },
       { key: 'notes', label: 'Notes' },
+      { key: 'assignment', label: 'Assignment' },
     ]);
 
     /** True for the only column still switched on, which can't be switched off. */
@@ -484,11 +491,80 @@ const App = {
       if (command && event.key === '\\') { event.preventDefault(); return toggleSidebar(); }
       if (command && key === 'z') { event.preventDefault(); return event.shiftKey ? redo() : undo(); }
       if (command && key === 'y') { event.preventDefault(); return redo(); }
+      if (event.key === 'Escape' && ui.assignFor !== null) { ui.assignFor = null; return; }
       if (session.step !== 'peaks' && session.step !== 'baseline') return;
       if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); deleteItems(ui.selection); }
       if (command && key === 'a') { event.preventDefault(); select((session[itemsKey()] ?? []).map((item) => item.id)); }
       if (event.key === 'Escape') select([]);
     });
+
+    // -----------------------------------------------------------------------
+    // Suggested assignments: a menu next to a peak, from the reference table
+
+    const labelFor = (id) => {
+      const entry = assignmentById(id);
+      return entry ? assignmentLabel(entry) : '';
+    };
+
+    /** The open menu's contents: the peak, and the table rows to offer for it. */
+    const assignMenu = computed(() => {
+      const row = rows.value.find((r) => r.id === ui.assignFor);
+      if (!row) return null;
+      // The table is in cm⁻¹; wavelength axes (µm) are converted.
+      const wavenumber = session.axes.x.unit === 'um' ? 10000 / row.x : row.x;
+      const items = suggestAssignments(wavenumber, row);
+      // An assignment the peak was moved away from stays visible, marked, so it can be cleared.
+      const current = row.assignment && !items.some((item) => item.entry.id === row.assignment)
+        ? assignmentById(row.assignment) : null;
+      if (current) items.unshift({ entry: current, band: -1, mismatches: 0, outside: true });
+      return { row, items };
+    });
+
+    const assignMenuPosition = reactive({ left: 0, top: 0 });
+
+    async function openAssignments(id) {
+      select([id]);
+      ui.assignFor = id;
+      await nextTick();
+      placeAssignMenu();
+    }
+
+    /**
+     * Next to the peak without covering it: to its right, left, below or above,
+     * whichever fits first inside the canvas area.
+     */
+    function placeAssignMenu() {
+      const menu = assignMenuEl.value;
+      if (!menu) return;
+      const area = canvasHost.value.getBoundingClientRect();
+      const point = plotCanvas.clientPointOf(ui.assignFor)
+        ?? { x: area.left + area.width / 2, y: area.top + area.height / 2 };
+      const { offsetWidth: width, offsetHeight: height } = menu;
+      const gap = 16, edge = 8;
+      const clampX = (x) => Math.max(area.left + edge, Math.min(x, area.right - width - edge));
+      const clampY = (y) => Math.max(area.top + edge, Math.min(y, area.bottom - height - edge));
+      const candidates = [
+        { left: point.x + gap, top: clampY(point.y - 24) },             // right
+        { left: point.x - gap - width, top: clampY(point.y - 24) },     // left
+        { left: clampX(point.x - width / 2), top: point.y + gap },      // below
+        { left: clampX(point.x - width / 2), top: point.y - 2 * gap - height }, // above, clear of the label
+      ];
+      const fits = ({ left, top }) => left >= area.left + edge && left + width <= area.right - edge
+        && top >= area.top + edge && top + height <= area.bottom - edge;
+      const chosen = candidates.find(fits) ?? { left: clampX(candidates[0].left), top: clampY(candidates[0].top) };
+      Object.assign(assignMenuPosition, chosen);
+    }
+
+    /** Pick an entry for the open peak; picking its current one clears it. */
+    function setAssignment(entryId) {
+      const point = session.points.find((p) => p.id === ui.assignFor);
+      if (point) point.assignment = point.assignment === entryId ? null : entryId;
+    }
+
+    // A press anywhere outside the menu closes it.
+    window.addEventListener('pointerdown', (event) => {
+      if (ui.assignFor !== null && !assignMenuEl.value?.contains(event.target)) ui.assignFor = null;
+    }, true);
 
     // Keep the selected row visible when a peak is picked on the graph.
     watch(() => ui.selection.at(-1), (id) => nextTick(() => {
@@ -503,7 +579,7 @@ const App = {
         session, ui, settings,
         getModels: () => models.value,
         actions: {
-          addItem, select, toggleSelected,
+          addItem, select, toggleSelected, openAssignments,
           dragEnded: () => activeHistory.value?.commit(),
         },
         loupe: loupe.value,
@@ -533,7 +609,7 @@ const App = {
 
     return {
       // refs
-      canvasHost, loupe, fileInput, settingsDialog,
+      canvasHost, loupe, assignMenuEl, fileInput, settingsDialog,
       // state
       session, settings, ui, models, rows, baselineRows, busy, dragOver, frameError, exportFormat, exportText,
       exportFilename, exportExtension, canDownload, xUnit, yUnit, calibrated, currentAxis,
@@ -542,7 +618,7 @@ const App = {
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
       goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown,
-      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, sortBy, sortMark, undo, redo,
+      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,
       formatX, formatY, copyExport, downloadExport, openSettings, closeSettings, startResize, resetSidebar,

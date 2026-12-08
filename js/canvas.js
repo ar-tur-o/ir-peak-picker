@@ -361,7 +361,9 @@ export class PlotCanvas {
         strokeWidth: this.px(isSelected ? 2.5 : 1.5),
         fill: isSelected ? 'rgba(232,89,12,0.25)' : 'rgba(255,255,255,0.01)',
         hitStrokeWidth: this.px(10),
-        ...(editable ? { kind: 'item', itemId: point.id } : { listening: false, opacity: 0.6 }),
+        // Faint markers skip Konva's "perfect draw": with fill, stroke and opacity it paints each
+        // shape on a layer-sized buffer canvas and copies it back, which made dragging in Markup crawl.
+        ...(editable ? { kind: 'item', itemId: point.id } : { listening: false, opacity: 0.6, perfectDrawEnabled: false }),
       }));
       // A centre dot marks the exact position under the ring.
       this.overlay.add(new Konva.Circle({ x, y, radius: this.px(1.2), fill: COLORS.point, listening: false }));

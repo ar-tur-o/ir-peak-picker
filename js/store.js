@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS = {
   checkTick: true,        // linear and log axes take a middle tick that checks the chosen scale
   sidebarWidth: 460,
   sidebarOpen: true,
+  showControls: null,       // the controls card on the canvas; null: shown unless the window is narrow
   // Peak columns included in CSV and Markdown exports
   exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true, assignment: true },
   // What the exported image (PNG) shows. labels: 'none' | 'wavenumber' | 'assignment'

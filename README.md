@@ -10,17 +10,17 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 
 1. **Import:** drop, choose or paste an image. A built-in sample spectrum is available for trying the app.
 2. **Frame:** drag four handles onto the corners of the plot box. A perspective transform straightens skewed, rotated or photographed plots.
-3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labelled ticks and type their values. By default no scale is preselected, so each axis is set explicitly; a default scale per axis can be chosen in Settings. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
+3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labeled ticks and type their values. By default no scale is preselected, so each axis is set explicitly; a default scale per axis can be chosen in Settings. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
 4. **Baseline:** place anchor points along the spectrum's baseline.
 5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once. Double-click a peak to see possible assignments from a reference table (e.g. C=O stretch, aliphatic ketone) and pick one.
-6. **Markup:** add notes to the plot: text, pictures (choose a file or paste one), and chemical structures typed as [SMILES](https://en.wikipedia.org/wiki/Simplified_molecular-input_line-entry_system) (e.g. `CC(=O)c1ccccc1`), drawn with SmilesDrawer. Items can be moved, resized and recoloured; a structure's background colour and opacity can be set, and images can be cropped. The sidebar lists the items as layers, top first: drag a row to reorder them. A text item left empty removes itself. Markup is shown faintly while picking peaks (can be turned off in Settings).
+6. **Markup:** add notes to the plot: text, pictures (choose a file or paste one), and chemical structures typed as [SMILES](https://en.wikipedia.org/wiki/Simplified_molecular-input_line-entry_system) (e.g. `CC(=O)c1ccccc1`), drawn with SmilesDrawer. Items can be moved, resized and recolored; a structure's background color and opacity can be set, and images can be cropped. The sidebar lists the items as layers, top first: drag a row to reorder them. A text item left empty removes itself. Markup is shown faintly while picking peaks (can be turned off in Settings).
 7. **Export:** CSV, an aligned Markdown table, a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`, or an image (PNG) of the straightened plot. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak and the assignment. For the image, peak markers, peak labels (wavenumber, or wavenumber and assignment), the baseline and the markup can each be switched on or off, at 1×, 2× or 3× resolution; the preview shows and hides each one instantly.
 
 Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, intensity thresholds and display options are set in Settings.
 
 ## Controls
 
-Designed to work on a laptop trackpad as well as with a mouse.
+Designed to work on a laptop trackpad as well as with a mouse. The canvas shows a card listing the controls for the current step; turn it on and off with **Controls** in the canvas toolbar or `?` (it starts hidden on narrow screens).
 
 | Action | Control |
 |---|---|
@@ -36,6 +36,11 @@ Designed to work on a laptop trackpad as well as with a mouse.
 | Delete | Delete or Backspace |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z, or the toolbar |
 | Show / hide the sidebar | Ctrl+\\ or the toolbar |
+| Show / hide the controls card | `?` or Controls in the toolbar |
+
+## Interface conventions
+
+Every sidebar panel follows the same order: a title (with a count, or the axis quantity as a subtitle), plain-text instructions, the content with short help directly under each field or list, callouts for status only (info, success, warning, error), then one primary button to the next step, labeled with its name and an arrow (e.g. "Y axis →"). Controls for the canvas live in the controls card on the canvas, not in the sidebar. Confirmations and short-lived problems appear as toasts; problems with a field or a step appear in place. Text uses American spelling and sentence case.
 
 ## How values are calculated
 

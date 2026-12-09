@@ -119,6 +119,7 @@ export class PlotCanvas {
     const left = 16 + (rulers ? RULER.left : 0);
     const top = 16 + (rulers ? RULER.top : 0);
     const room = { width: this.stage.width() - left - 16, height: this.stage.height() - top - 16 };
+    if (room.width <= 0 || room.height <= 0) return this.render(); // not laid out yet: the next resize fits it
     const scale = Math.min(room.width / width, room.height / height);
     this.setCamera(scale, left + (room.width - width * scale) / 2, top + (room.height - height * scale) / 2);
   }

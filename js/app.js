@@ -19,6 +19,35 @@ import { IMAGE_LAYERS, visibleLayers, renderLayer, renderPlotImage } from './exp
 // A check tick further off than this (% of the axis length) gets a poor-fit warning.
 const WARN_PERCENT = 1.5;
 
+// The controls card on the canvas: what each step's canvas responds to.
+// In the second column, [Key] is drawn as a key cap and · separates alternatives.
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const VIEW_CONTROLS = [
+  ['Zoom', `[${MOD}]+scroll · pinch · [+] [−]`],
+  ['Pan', 'Scroll · [Space]+drag'],
+  ['Fit to view', '[0]'],
+  ['Undo / redo', `[${MOD}+Z] · [${MOD}+Shift+Z]`],
+];
+const SELECT_CONTROLS = [
+  ['Select', 'Click · Shift+click · drag a box'],
+  ['Move', 'Drag · [G], then click'],
+  ['Delete', '[Delete]'],
+];
+const CONTROLS = {
+  frame: [['Move a corner', 'Drag its handle']],
+  xaxis: [['Place a tick', 'Drag its line']],
+  yaxis: [['Place a tick', 'Drag its line']],
+  baseline: [['Add an anchor', 'Double-click'], ...SELECT_CONTROLS],
+  peaks: [['Add a peak', 'Double-click'], ['Assignments', 'Double-click a peak'], ...SELECT_CONTROLS],
+  markup: [
+    ['Add text', 'Double-click · [T]'], ['Paste a picture', `[${MOD}+V]`], ['Edit or crop', 'Double-click an item'],
+    ['Resize', 'Drag a corner'], ...SELECT_CONTROLS,
+  ],
+};
+/** '[Space]+drag' as parts: { key: 'Space' }, { text: '+drag' }. */
+const controlParts = (how) => how.split(/(\[[^\]]+\])/).filter(Boolean)
+  .map((part) => (part.startsWith('[') ? { key: part.slice(1, -1) } : { text: part }));
+
 const { createApp, computed, ref, reactive, watch, onMounted, nextTick } = window.Vue;
 
 const App = {
@@ -214,7 +243,7 @@ const App = {
         resetHistories();
         goTo('frame');
       } catch {
-        toast('That file could not be read as an image.');
+        toast("That file couldn't be read as an image. Try a PNG, JPEG or WebP.");
       } finally {
         busy.value = '';
       }
@@ -222,7 +251,7 @@ const App = {
 
     async function useFile(file) {
       if (!file) return;
-      if (!file.type.startsWith('image/')) return toast('Choose an image file (PNG, JPEG, WebP…).');
+      if (!file.type.startsWith('image/')) return toast("That isn't an image. Choose a PNG, JPEG or WebP file.");
       useImage({ dataUrl: await readAsDataUrl(file), name: file.name.replace(/\.[^.]+$/, '') });
     }
 
@@ -419,17 +448,17 @@ const App = {
         try {
           // A promise of the image, so the copy still counts as part of the click while it's made.
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': makeExportImage() })]);
-          toast('Copied.');
+          toast('Copied to the clipboard.');
         } catch {
-          toast('Copying the image was blocked here. Use Download instead.');
+          toast('This browser blocked copying the image. Use Download instead.');
         }
         return;
       }
       try {
         await navigator.clipboard.writeText(exportText.value);
-        toast('Copied.');
+        toast('Copied to the clipboard.');
       } catch {
-        toast('Copying was blocked. Select the text in the preview and copy it instead.');
+        toast('This browser blocked copying. Select the text in the preview and copy it instead.');
       }
     }
 
@@ -452,7 +481,7 @@ const App = {
       try {
         await downloads.save({ filename, data });
       } catch (error) {
-        if (error?.code !== 'declined') toast('The download did not go through. Use Copy instead.');
+        if (error?.code !== 'declined') toast("The download didn't go through. Use Copy to clipboard instead.");
       }
     }
 
@@ -495,6 +524,10 @@ const App = {
       tabs.scrollLeft += event.deltaY;
     }
     const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
+    const controlsShown = computed(() => settings.showControls ?? window.innerWidth > 760);
+    const toggleControls = () => { settings.showControls = !controlsShown.value; };
+    const controls = computed(() => [...(CONTROLS[session.step] ?? []), ...VIEW_CONTROLS]
+      .map(([action, how]) => ({ action, parts: controlParts(how) })));
     const hasCanvas = computed(() => !!session.image && !['import', 'export'].includes(session.step));
     // Matches PlotCanvas.rulersVisible: rulers are drawn while editing baseline anchors or peaks.
     const rulersShown = computed(() => settings.showRulers && ['baseline', 'peaks', 'markup'].includes(session.step));
@@ -519,6 +552,7 @@ const App = {
       if (command && event.key === '\\') { event.preventDefault(); return toggleSidebar(); }
       if (command && key === 'z') { event.preventDefault(); return event.shiftKey ? redo() : undo(); }
       if (command && key === 'y') { event.preventDefault(); return redo(); }
+      if (event.key === '?' && hasCanvas.value) { event.preventDefault(); return toggleControls(); }
       if (event.key === 'Escape' && ui.assignFor !== null) { ui.assignFor = null; return; }
       if ((event.key === 'Escape' || event.key === 'Enter') && ui.cropping !== null) { event.preventDefault(); plotCanvas.endCrop(); return; }
       if (!['peaks', 'baseline', 'markup'].includes(session.step)) return;
@@ -623,7 +657,7 @@ const App = {
     const addText = () => addItem(plotCanvas.viewCentrePlot());
 
     async function addPicture(file) {
-      if (!file?.type.startsWith('image/')) return toast('Choose an image file (PNG, JPEG, WebP…).');
+      if (!file?.type.startsWith('image/')) return toast("That isn't an image. Choose a PNG, JPEG or WebP file.");
       try {
         placePicture({ kind: 'image', opacity: 1, ...(await pictureFromFile(file)) });
       } catch (error) {
@@ -914,7 +948,7 @@ const App = {
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
-      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown,
+      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, controlsShown, toggleControls, controls, hasCanvas, rulersShown,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, markupLayers, layerDrag, onLayerDragStart, onLayerDragOver, onLayerDrop, onLayerDragEnd, toggleCrop, resetCrop, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportStack, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,

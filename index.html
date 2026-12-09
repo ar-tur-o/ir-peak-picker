@@ -383,13 +383,13 @@
           <fieldset class="columns">
             <legend>Show</legend>
             <label class="check" for="img-markers"><input id="img-markers" type="checkbox" v-model="settings.exportImage.markers"> Peak markers</label>
+            <label class="check" for="img-peak-labels"><input id="img-peak-labels" type="checkbox" v-model="settings.exportImage.peakLabels"> Peak labels</label>
             <label class="check" for="img-baseline"><input id="img-baseline" type="checkbox" v-model="settings.exportImage.baseline"> Baseline</label>
             <label class="check" for="img-markup"><input id="img-markup" type="checkbox" v-model="settings.exportImage.markup"> Markup (text, images, structures)</label>
           </fieldset>
           <div class="pair">
-            <label for="img-labels">Peak labels
-              <select id="img-labels" v-model="settings.exportImage.labels">
-                <option value="none">None</option>
+            <label for="img-labels">Peak label text
+              <select id="img-labels" v-model="settings.exportImage.labels" :disabled="!settings.exportImage.peakLabels">
                 <option value="wavenumber">{{ xUnit.quantity }}</option>
                 <option value="assignment">{{ xUnit.quantity }} and assignment</option>
               </select>

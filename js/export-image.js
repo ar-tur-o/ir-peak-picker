@@ -17,7 +17,7 @@ export const IMAGE_LAYERS = ['plot', 'baseline', 'markup', 'markers', 'labels'];
 
 /** Which layers the export options show. */
 export const visibleLayers = (options) => IMAGE_LAYERS.filter((name) => ({
-  plot: true, baseline: options.baseline, markup: options.markup, markers: options.markers, labels: options.labels !== 'none',
+  plot: true, baseline: options.baseline, markup: options.markup, markers: options.markers, labels: options.peakLabels,
 })[name]);
 
 /**

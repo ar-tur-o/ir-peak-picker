@@ -780,7 +780,7 @@ const App = {
       const peaks = session.points.map((point) => {
         const row = byId.get(point.id);
         let label = '';
-        if (row && labels !== 'none') label = formatX(row.x);
+        if (row) label = formatX(row.x);
         if (row && labels === 'assignment' && row.assignmentGroup) label += `\n${row.assignmentGroup}`;
         return { u: point.u, v: point.v, label };
       });
@@ -813,7 +813,6 @@ const App = {
         for (const name of IMAGE_LAYERS) {
           const key = JSON.stringify(keys[name]);
           if (previewLayers[name]?.key === key) continue;
-          if (name === 'labels' && settings.exportImage.labels === 'none' && previewLayers.labels) continue; // hidden: keep the last labels
           const canvas = await renderLayer(name, input, scale);
           if (job !== previewJob) return; // a newer refresh is on its way
           canvas.removeAttribute('style'); // Konva's own sizing and positioning; the stylesheet places the layers
@@ -859,7 +858,7 @@ const App = {
     // The preview element is new each time the Image format is shown.
     watch(exportStack, (stack) => { if (stack) mountExportPreview(); });
     // Showing and hiding layers needs no drawing.
-    watch(() => [settings.exportImage.markers, settings.exportImage.baseline, settings.exportImage.markup, settings.exportImage.labels],
+    watch(() => [settings.exportImage.markers, settings.exportImage.peakLabels, settings.exportImage.baseline, settings.exportImage.markup],
       showExportLayers);
 
     // Keep the selected row visible when a peak is picked on the graph.

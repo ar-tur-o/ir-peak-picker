@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS = {
   // Peak columns included in CSV and Markdown exports
   exportColumns: { x: true, y: true, baseline: true, intensity: true, width: true, notes: true, assignment: true },
   // What the exported image (PNG) shows. labels: 'none' | 'wavenumber' | 'assignment'
-  exportImage: { markers: true, labels: 'wavenumber', baseline: true, markup: true, scale: 2 },
+  exportImage: { markers: true, peakLabels: true, labels: 'wavenumber', baseline: true, markup: true, scale: 2 },
 };
 
 export const settings = reactive({ ...DEFAULT_SETTINGS });
@@ -118,6 +118,8 @@ export async function restoreSaved() {
       for (const key of Object.keys(DEFAULT_SETTINGS)) if (key in savedSettings) settings[key] = savedSettings[key];
       settings.exportColumns = { ...DEFAULT_SETTINGS.exportColumns, ...savedSettings.exportColumns };
       settings.exportImage = { ...DEFAULT_SETTINGS.exportImage, ...savedSettings.exportImage };
+      // Labels used to be turned off with a "None" choice; now that's a checkbox.
+      if (settings.exportImage.labels === 'none') Object.assign(settings.exportImage, { peakLabels: false, labels: 'wavenumber' });
       if (savedSettings.showCursorGuides === false && savedSettings.showSelectionGuides === false) settings.showGuides = false;
       if (!X_UNITS.some((unit) => unit.id === settings.xUnit)) settings.xUnit = DEFAULT_SETTINGS.xUnit;
       // The default width grew to fit the Assignment column; a width left at the old default follows.

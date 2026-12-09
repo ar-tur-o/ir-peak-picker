@@ -47,7 +47,10 @@ export class PlotCanvas {
 
     this.stage = new Konva.Stage({ container, width: container.clientWidth, height: container.clientHeight });
     this.imageLayer = new Konva.Layer({ listening: false });
-    this.overlay = new Konva.Layer();
+    // Not listening: Konva would otherwise hit-test the pointer on every move by reading
+    // back pixels of the layer's hit canvas, which is slow (Firefox copies the whole canvas).
+    // shapeAt() turns hit-testing on for the moment it needs it: a press or a double-click.
+    this.overlay = new Konva.Layer({ listening: false });
     this.screenLayer = new Konva.Layer({ listening: false });
     this.stage.add(this.imageLayer, this.overlay, this.screenLayer);
 
@@ -66,6 +69,7 @@ export class PlotCanvas {
     this.lastUpWasClick = false; // whether the last button release ended a plain click (not a drag)
     this.stage.on('pointermove', () => {
       this.hover = this.lastPointer = this.stage.getPointerPosition();
+      if (!this.drag) this.updateCursor();
       this.renderScreen();
     });
     this.stage.on('pointerleave', () => { this.hover = null; this.renderScreen(); });
@@ -191,6 +195,7 @@ export class PlotCanvas {
 
   render() {
     this.overlay.destroyChildren();
+    this.resizeCorners = [];
     if (this.background) {
       this.updateBackgroundDetail();
       if (this.mode === 'frame' && this.session.corners) this.drawFrame();
@@ -429,42 +434,56 @@ export class PlotCanvas {
       this.overlay.add(node);
       if (!selected.has(item.id)) continue;
 
-      if (this.ui.selection.length === 1 && !this.drag) {
-        this.overlay.add(this.resizeHandles(node, item));
-      } else {
-        const box = node.getClientRect({ relativeTo: this.overlay });
-        this.overlay.add(new Konva.Rect({
-          ...box, stroke: COLORS.active, strokeWidth: this.px(1.5), dash: [this.px(4), this.px(3)], listening: false,
-        }));
-      }
+      const box = { x: node.x(), y: node.y(), width: node.width(), height: node.height() };
+      this.overlay.add(new Konva.Rect({
+        ...box, stroke: COLORS.active, strokeWidth: this.px(1.5), dash: [this.px(4), this.px(3)], listening: false,
+      }));
+      const resizing = this.drag?.type === 'resize';
+      if (this.ui.selection.length === 1 && (!this.drag || resizing)) this.addResizeHandles(item.id, box);
     }
   }
 
-  /** Corner handles that scale an item, keeping its proportions; the result is saved on release. */
-  resizeHandles(node, item) {
-    const handles = new Konva.Transformer({
-      nodes: [node],
-      keepRatio: true,
-      rotateEnabled: false,
-      flipEnabled: false,
-      enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
-      anchorSize: 9,
-      anchorStroke: COLORS.active,
-      borderStroke: COLORS.active,
-      borderDash: [4, 3],
-      boundBoxFunc: (oldBox, newBox) => (newBox.width < 12 || newBox.height < 8 ? oldBox : newBox),
-    });
-    node.on('transformend', () => {
-      const factor = node.scaleX();
-      const { plot } = this.background.layout;
-      // The node's top-left corner, in plot coordinates.
-      item.u = (node.x() - plot.x) / plot.w;
-      item.v = 1 - (node.y() - plot.y) / plot.h;
-      if (item.kind === 'text') item.size *= factor;
-      else item.w *= factor;
-      this.actions.dragEnded();
-    });
-    return handles;
+  /** Corner handles that scale the selected item, keeping its proportions (see 'resize' drags). */
+  addResizeHandles(itemId, box) {
+    const size = this.px(9);
+    this.resizeCorners = [];
+    for (const corner of ['tl', 'tr', 'bl', 'br']) {
+      const x = box.x + (corner[1] === 'r' ? box.width : 0);
+      const y = box.y + (corner[0] === 'b' ? box.height : 0);
+      this.resizeCorners.push({ corner, x, y });
+      this.overlay.add(new Konva.Rect({
+        x: x - size / 2, y: y - size / 2, width: size, height: size,
+        fill: '#fff', stroke: COLORS.active, strokeWidth: this.px(1.5), hitStrokeWidth: this.px(8),
+        kind: 'resize', corner, itemId,
+      }));
+    }
+  }
+
+  /** The resize handle under a screen point, if any; worked out from positions, not pixels. */
+  resizeCornerAt(screen) {
+    if (this.mode !== 'markup' || this.ui.selection.length !== 1 || !screen) return null;
+    const at = this.toWorld(screen);
+    return this.resizeCorners?.find(({ x, y }) => Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) <= this.px(8))?.corner ?? null;
+  }
+
+  /** Scale the item being resized so the dragged corner follows the pointer; the opposite corner stays put. */
+  resizeItem(drag, at) {
+    const { box, fixed, signX, signY, origin } = drag;
+    const item = this.session.markup.find((entry) => entry.id === drag.id);
+    if (!item) return;
+    // How far along the box's diagonal the pointer is, as a multiple of the box.
+    const along = ((at.x - fixed.x) * signX * box.width + (at.y - fixed.y) * signY * box.height)
+      / (box.width ** 2 + box.height ** 2);
+    const factor = Math.max(along, this.px(12) / Math.min(box.width, box.height));
+    const width = box.width * factor;
+    const height = box.height * factor;
+    const left = signX > 0 ? fixed.x : fixed.x - width;
+    const top = signY > 0 ? fixed.y : fixed.y - height;
+    const { plot } = this.background.layout;
+    item.u = (left - plot.x) / plot.w;
+    item.v = 1 - (top - plot.y) / plot.h;
+    if (item.kind === 'text') item.size = origin.size * factor;
+    else item.w = origin.w * factor;
   }
 
   drawBox() {
@@ -519,8 +538,11 @@ export class PlotCanvas {
    */
   shapeAt(domEvent) {
     this.stage.setPointersPositions(domEvent);
+    this.overlay.listening(true);
     this.overlay.drawHit();
-    return this.stage.getIntersection(this.stage.getPointerPosition());
+    const shape = this.overlay.getIntersection(this.stage.getPointerPosition());
+    this.overlay.listening(false);
+    return shape;
   }
 
   onPointerDown(event) {
@@ -529,8 +551,6 @@ export class PlotCanvas {
     // A press on the canvas leaves any text field, so keys like Delete act on the canvas again.
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) document.activeElement.blur();
     const target = this.shapeAt(evt) ?? this.stage;
-    // Resize handles drive themselves.
-    if (target.getParent?.() instanceof Konva.Transformer) return;
     const kind = target.getAttr('kind');
     const at = this.pointer(evt);
     const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
@@ -551,7 +571,18 @@ export class PlotCanvas {
 
     if (evt.button !== 0) return;
 
-    if (kind === 'corner') {
+    if (kind === 'resize') {
+      const id = target.getAttr('itemId');
+      const item = this.session.markup.find((entry) => entry.id === id);
+      const box = markupNode(item, this.background.layout).getClientRect();
+      const corner = target.getAttr('corner');
+      const signX = corner[1] === 'r' ? 1 : -1;
+      const signY = corner[0] === 'b' ? 1 : -1;
+      // The opposite corner stays where it is.
+      const fixed = { x: box.x + (signX > 0 ? 0 : box.width), y: box.y + (signY > 0 ? 0 : box.height) };
+      this.drag = { type: 'resize', id, box, fixed, signX, signY, origin: { size: item.size, w: item.w } };
+      this.ui.dragging = true;
+    } else if (kind === 'corner') {
       this.drag = { type: 'corner', key: target.getAttr('key') };
       this.ui.dragging = true;
     } else if (kind === 'tick') {
@@ -572,6 +603,7 @@ export class PlotCanvas {
     } else if (this.editsItems()) {
       this.drag = { type: 'box', start: at, end: at, startClient: { x: evt.clientX, y: evt.clientY }, additive };
     }
+    this.updateCursor();
     this.render();
   }
 
@@ -609,6 +641,8 @@ export class PlotCanvas {
 
     if (drag.type === 'grab') this.moveSelection(drag, at);
 
+    if (drag.type === 'resize') this.resizeItem(drag, at);
+
     if (drag.type === 'box') drag.end = at;
     this.render();
   }
@@ -620,6 +654,7 @@ export class PlotCanvas {
     this.lastUpWasClick = (drag.type === 'box' && !movedPastTolerance(drag.startClient, event))
       || (drag.type === 'items' && !drag.moved);
     this.drag = null;
+    this.updateCursor();
     this.hideLoupe();
     if (this.ui.dragging) {
       this.ui.dragging = false;
@@ -750,7 +785,12 @@ export class PlotCanvas {
 
   updateCursor() {
     let cursor = '';
+    const corner = this.resizeCornerAt(this.hover);
     if (this.drag?.type === 'grab') cursor = 'move';
+    else if (this.drag?.type === 'resize' || corner) {
+      const key = this.drag?.type === 'resize' ? (this.drag.signX === this.drag.signY ? 'tl' : 'tr') : corner;
+      cursor = key === 'tl' || key === 'br' ? 'nwse-resize' : 'nesw-resize';
+    }
     else if (this.spaceHeld) cursor = 'grab';
     else if (this.editsItems()) cursor = 'crosshair';
     this.container.style.cursor = cursor;

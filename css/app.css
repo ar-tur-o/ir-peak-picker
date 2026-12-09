@@ -3,7 +3,9 @@
    PICTURE the spectrum itself, as large as the window allows, with handles, ticks and peaks
    COLOR   white panels, graphite ink, teal for calibration, one orange for peaks and selection
    TYPE    IBM Plex Sans for text, IBM Plex Mono for every number
-   LAYOUT  laptop: canvas left, resizable sidebar right (340px default). Under 760px: canvas on top, sidebar below */
+   LAYOUT  laptop: the canvas fills the work area; sidebar, toolbar, controls and menus float over it as frosted cards.
+           Export docks the sidebar beside its preview instead. Under 760px: canvas on top, sidebar below.
+           See docs/DESIGN.md */
 
 :root {
   color-scheme: light dark;
@@ -20,6 +22,8 @@
   --warn-soft: light-dark(#fff8db, #3a3214);
   --warn-line: light-dark(#f0c419, #b08900);
   --danger: light-dark(#c92a2a, #ff8787);
+  --float-gap: 8px;      /* between a floating card and the edge, and between cards */
+  --float-radius: 8px;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 :root[data-theme=light] { color-scheme: light; }
@@ -29,6 +33,10 @@
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip; }
 [v-cloak] { display: none !important; }
+
+/* Frosted glass: every card that floats over the canvas (sidebar, toolbar, controls, menus, drop card) */
+.glass { background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid var(--line); border-radius: var(--float-radius); box-shadow: 0 2px 12px rgb(0 0 0 / 0.08); }
 
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 8px 14px; min-height: 36px; }
@@ -60,42 +68,52 @@ input[type=number] { font-family: var(--mono); }
 .step.current .step-num { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 /* Main area */
-.work { display: grid; grid-template-columns: minmax(0, 1fr) 6px var(--side-w, 340px); min-height: 0; }
+.work { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.work.docked { grid-template-columns: minmax(0, 1fr) 6px var(--side-w, 340px); }
 .resizer { cursor: col-resize; background: var(--line); border-inline: 2px solid var(--panel); touch-action: none; }
+/* Floating: an invisible grab strip on the sidebar's left edge */
+.work.floating .resizer { position: absolute; z-index: 5; top: calc(var(--float-gap) + var(--float-radius)); bottom: calc(var(--float-gap) + var(--float-radius));
+  right: calc(var(--float-gap) + var(--side-w, 340px) - 3px); width: 6px; background: none; border: 0; border-radius: 3px; }
+.work.floating .resizer:hover, body.resizing .work.floating .resizer { background: var(--teal); }
 .resizer:hover, body.resizing .resizer { background: var(--teal); }
 body.resizing { cursor: col-resize; user-select: none; }
 body.resizing .canvas-host { pointer-events: none; }
-.stage { position: relative; background: var(--bed); min-height: 0; overflow: hidden; }
+.stage { position: relative; background: var(--bed); min-height: 0; overflow: hidden; --cover-right: 0px; }
+.work.floating.side-open .stage { --cover-right: calc(var(--side-w, 340px) + var(--float-gap) * 2); }  /* the part the sidebar hides */
 .canvas-host { position: absolute; inset: 0; }
-.loupe { position: absolute; z-index: 2; bottom: 12px; width: 168px; height: 168px; border: 1px solid var(--ink); border-radius: 4px; background: #fff; pointer-events: none; }
-.canvas-tools { position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.loupe { position: absolute; z-index: 2; bottom: var(--float-gap); width: 168px; height: 168px; border: 1px solid var(--ink); border-radius: 4px; background: #fff; pointer-events: none; }
+/* Toolbar, then the controls card under it: pinned top left (inside the rulers), so they never move with the sidebar */
+.float-stack { position: absolute; z-index: 3; top: var(--float-gap); left: var(--float-gap); display: flex; flex-direction: column; align-items: flex-start; gap: var(--float-gap);
+  max-width: calc(100% - var(--cover-right) - var(--float-gap) * 2); pointer-events: none; }
+.float-stack.clear-rulers { top: calc(24px + var(--float-gap)); left: calc(48px + var(--float-gap)); max-width: calc(100% - var(--cover-right) - 48px - var(--float-gap) * 2); }
+.canvas-tools { display: flex; align-items: center; gap: 2px; padding: 3px; pointer-events: auto; }
 .tool { min-height: 32px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font-size: 16px; line-height: 1; display: inline-grid; place-items: center; }
 .tool:hover:not(:disabled) { background: var(--soft); }
 .zoom-level { font-family: var(--mono); font-size: 12px; min-width: 44px; text-align: center; color: var(--muted); }
-.canvas-tools.below-ruler { top: 36px; }  /* clear the top ruler */
-.tool.text { font-size: 13px; padding: 0 10px; }
+.tool.text { font-size: 13px; padding: 0 10px; white-space: nowrap; }
 .tool.on { background: var(--soft); }
 .tool-gap { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--line); }
 /* One chip style for what the canvas is doing right now: moving, cropping, loading */
-.canvas-chip { position: absolute; z-index: 3; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.canvas-chip { position: absolute; z-index: 3; left: calc((100% - var(--cover-right)) / 2); bottom: var(--float-gap); transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; max-width: calc(100% - var(--cover-right) - 24px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 
 /* Controls card: what the canvas responds to in this step. Clicks pass through it. */
-.controls-card { position: absolute; z-index: 1; left: 12px; bottom: 12px; margin: 0; padding: 8px 12px; display: grid; grid-template-columns: auto auto; gap: 3px 14px; font-size: 12px; line-height: 1.5;
-  background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); border-radius: 8px; pointer-events: none; backdrop-filter: blur(4px); }
-.controls-card.beside-ruler { left: 60px; }  /* clear the left ruler */
+.controls-card { margin: 0; padding: 8px 12px; display: grid; grid-template-columns: auto auto; gap: 3px 14px; font-size: 12px; line-height: 1.5; pointer-events: none; }
 .controls-card dt { color: var(--muted); }
 .controls-card dd { margin: 0; color: var(--ink); white-space: nowrap; }
 kbd { font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); color: var(--ink); white-space: nowrap; }
-.work.side-closed { grid-template-columns: minmax(0, 1fr); }
 
-.dropzone { position: absolute; inset: 16px; display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--muted) 50%, transparent); border-radius: 10px; }
+.dropzone { position: absolute; inset: var(--float-gap) calc(var(--cover-right) + var(--float-gap)) var(--float-gap) var(--float-gap); display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--muted) 50%, transparent); border-radius: 10px; }
 .dropzone.over { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 8%, transparent); }
-.drop-card { text-align: center; padding: 24px 28px; max-width: 460px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.drop-card { text-align: center; padding: 24px 28px; max-width: 460px; }
 .drop-card p { margin: 10px 0; }
 .drop-title { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
 
 /* Sidebar */
-.side { background: var(--panel); overflow-y: auto; padding: 16px; }
+.side { overflow-y: auto; padding: 16px; }
+/* Floating: over the right of the canvas. Opening, closing or resizing it never moves the canvas. */
+.work.floating .side { position: absolute; z-index: 4; top: var(--float-gap); right: var(--float-gap); bottom: var(--float-gap); width: var(--side-w, 340px); }
+/* Docked (Export): a plain column beside the preview */
+.work.docked .side { background: var(--panel); }
 /* Panel anatomy, top to bottom: title (with a count or subtitle), plain-text instructions,
    content with help under each field, status callouts, then the button to the next step. */
 .panel h2 { font-size: 18px; margin: 0 0 8px; letter-spacing: -0.01em; }
@@ -137,7 +155,7 @@ select.unset { color: var(--muted); border-color: var(--accent); }
 
 table.peaks { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-size: 14px; border-bottom: 1px solid var(--line); }
 /* The table grows with its rows; the sidebar scrolls as a whole and the header stays pinned. */
-.peaks th { position: sticky; top: -16px; z-index: 1; background: var(--soft); text-align: right; padding: 0; border-bottom: 1px solid var(--line); }
+.peaks th { position: sticky; top: -16px; z-index: 1; background: color-mix(in srgb, var(--soft) 70%, transparent); backdrop-filter: blur(14px); text-align: right; padding: 0; border-bottom: 1px solid var(--line); }
 .sort { width: 100%; border: 0; border-radius: 0; background: none; text-align: right; font-weight: 500; font-size: 13px; padding: 8px 10px; white-space: nowrap; }
 .arrow { display: inline-block; width: 1ch; color: var(--accent); }
 .peaks td { padding: 4px 10px; border-bottom: 1px solid var(--line); }
@@ -160,6 +178,7 @@ table.peaks { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-
 /* Editor card for the selected items (Peaks, Markup). In Peaks it stays in view while the list scrolls. */
 .editor { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .editor.sticky { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -4px 14px rgb(0 0 0 / 0.08); }
+.side.glass .editor { background: color-mix(in srgb, var(--panel) 70%, transparent); backdrop-filter: blur(14px); }
 .editor-head { font-size: 14px; }
 .editor .pair { margin: 0; align-items: start; }
 .editor .help { margin: -4px 0 0 !important; }
@@ -205,10 +224,12 @@ dialog.modal > p { margin: 0 0 12px; }
 
 @media (max-width: 760px) {
   .app { height: auto; min-height: 100%; }
-  .work { grid-template-columns: minmax(0, 1fr); }
-  .stage { height: 62vh; }
+  .work, .work.docked { grid-template-columns: minmax(0, 1fr); }
+  .stage { height: 62vh; --cover-right: 0px !important; }
   .resizer { display: none; }
-  .side { border-top: 1px solid var(--line); overflow: visible; }
+  /* Stacked: the sidebar is an ordinary section under the canvas, not a floating card */
+  .work .side, .work.floating .side { position: static; width: auto; overflow: visible; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none;
+    background: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .peaks th { top: 0; }
   .bar { gap: 8px; }
   .bar h1 { font-size: 15px; }
@@ -216,11 +237,11 @@ dialog.modal > p { margin: 0 0 12px; }
 }
 
 /* Suggested assignments menu */
-.assign-menu { position: fixed; z-index: 5; width: min(520px, calc(100vw - 32px)); display: flex; flex-direction: column; max-height: min(380px, 60vh); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.14); font-size: 13px; }
+.assign-menu { position: fixed; z-index: 5; width: min(520px, calc(100vw - 32px)); display: flex; flex-direction: column; max-height: min(380px, 60vh); box-shadow: 0 6px 24px rgb(0 0 0 / 0.14); font-size: 13px; overflow: hidden; }
 .assign-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .assign-scroll { overflow-y: auto; }
 .assign-table { width: 100%; border-collapse: collapse; }
-.assign-table th { position: sticky; top: 0; background: var(--soft); text-align: left; font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.assign-table th { position: sticky; top: 0; background: color-mix(in srgb, var(--soft) 70%, transparent); backdrop-filter: blur(14px); text-align: left; font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .assign-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .assign-table tbody tr { cursor: pointer; }
 .assign-table tbody tr:hover { background: var(--soft); }

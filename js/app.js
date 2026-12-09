@@ -19,6 +19,8 @@ import { IMAGE_LAYERS, visibleLayers, renderLayer, renderPlotImage } from './exp
 // A check tick further off than this (% of the axis length) gets a poor-fit warning.
 const WARN_PERCENT = 1.5;
 
+// Matches --float-gap in app.css: the space around every floating card.
+const FLOAT_GAP = 8;
 // The controls card on the canvas: what each step's canvas responds to.
 // In the second column, [Key] is drawn as a key cap and · separates alternatives.
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -491,7 +493,7 @@ const App = {
     function startResize(event) {
       event.preventDefault();
       const move = (moveEvent) => {
-        const width = window.innerWidth - moveEvent.clientX;
+        const width = window.innerWidth - moveEvent.clientX - (sidebarDocked.value ? 0 : FLOAT_GAP);
         settings.sidebarWidth = Math.round(Math.min(window.innerWidth * 0.6, Math.max(260, width)));
       };
       const stop = () => {
@@ -524,6 +526,13 @@ const App = {
       tabs.scrollLeft += event.deltaY;
     }
     const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
+    // Export docks the sidebar beside its preview (nothing there pans); every other step floats it over the canvas.
+    const sidebarDocked = computed(() => session.step === 'export');
+    // How much of the canvas's right edge the floating sidebar hides, in pixels (none when stacked on narrow screens).
+    const viewportWidth = ref(window.innerWidth);
+    window.addEventListener('resize', () => { viewportWidth.value = window.innerWidth; });
+    const coveredRight = computed(() => (settings.sidebarOpen && !sidebarDocked.value && viewportWidth.value > 760
+      ? settings.sidebarWidth + 2 * FLOAT_GAP : 0));
     const controlsShown = computed(() => settings.showControls ?? window.innerWidth > 760);
     const toggleControls = () => { settings.showControls = !controlsShown.value; };
     const controls = computed(() => [...(CONTROLS[session.step] ?? []), ...VIEW_CONTROLS]
@@ -605,9 +614,10 @@ const App = {
     function placeAssignMenu() {
       const menu = assignMenuEl.value;
       if (!menu) return;
-      const area = canvasHost.value.getBoundingClientRect();
+      const host = canvasHost.value.getBoundingClientRect();
+      const area = { left: host.left, top: host.top, bottom: host.bottom, right: host.right - coveredRight.value };  // clear of the sidebar
       const point = plotCanvas.clientPointOf(ui.assignFor)
-        ?? { x: area.left + area.width / 2, y: area.top + area.height / 2 };
+        ?? { x: (area.left + area.right) / 2, y: (area.top + area.bottom) / 2 };
       const { offsetWidth: width, offsetHeight: height } = menu;
       const gap = 16, edge = 8;
       const clampX = (x) => Math.max(area.left + edge, Math.min(x, area.right - width - edge));
@@ -912,6 +922,7 @@ const App = {
           dragEnded: () => activeHistory.value?.commit(),
         },
         loupe: loupe.value,
+        coveredRight: () => coveredRight.value,
       });
 
       await restoreSaved();
@@ -948,7 +959,7 @@ const App = {
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
-      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, controlsShown, toggleControls, controls, hasCanvas, rulersShown,
+      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, sidebarDocked, controlsShown, toggleControls, controls, hasCanvas, rulersShown,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, markupLayers, layerDrag, onLayerDragStart, onLayerDragOver, onLayerDrop, onLayerDragEnd, toggleCrop, resetCrop, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportStack, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,

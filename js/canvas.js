@@ -40,10 +40,11 @@ const COLORS = {
 };
 const CORNER_LABELS = { tl: 'Top left', tr: 'Top right', br: 'Bottom right', bl: 'Bottom left' };
 const CLICK_TOLERANCE = 3; // screen pixels a click may wander before it counts as a drag
+const TOOLBAR_ROOM = 48; // the toolbar floating top left (40px tall + the 8px gap): fit keeps the plot below it
 
 export class PlotCanvas {
-  constructor(container, { session, ui, settings, getModels, actions, loupe }) {
-    Object.assign(this, { container, session, ui, settings, getModels, actions, loupe });
+  constructor(container, { session, ui, settings, getModels, actions, loupe, coveredRight = () => 0 }) {
+    Object.assign(this, { container, session, ui, settings, getModels, actions, loupe, coveredRight });
 
     this.stage = new Konva.Stage({ container, width: container.clientWidth, height: container.clientHeight });
     this.imageLayer = new Konva.Layer({ listening: false });
@@ -114,19 +115,32 @@ export class PlotCanvas {
   fit() {
     if (!this.background) return this.render();
     const { width, height } = this.imageSize();
-    // Leave room for the rulers, when they are showing.
+    // Leave room for the rulers, when they are showing, and for the toolbar floating top left.
     const rulers = this.rulersVisible();
     const left = 16 + (rulers ? RULER.left : 0);
-    const top = 16 + (rulers ? RULER.top : 0);
-    const room = { width: this.stage.width() - left - 16, height: this.stage.height() - top - 16 };
+    const top = 16 + (rulers ? RULER.top : 0) + TOOLBAR_ROOM;
+    const room = { width: this.viewWidth() - left - 16, height: this.stage.height() - top - 16 };
     if (room.width <= 0 || room.height <= 0) return this.render(); // not laid out yet: the next resize fits it
+    this.fitted = true;
     const scale = Math.min(room.width / width, room.height / height);
     this.setCamera(scale, left + (room.width - width * scale) / 2, top + (room.height - height * scale) / 2);
   }
 
+  /** Width of the canvas the sidebar doesn't cover (it floats over the right edge). */
+  viewWidth() {
+    return Math.max(0, this.stage.width() - this.coveredRight());
+  }
+
+  /** The middle of the uncovered part, in screen pixels. */
+  viewCentre() {
+    return { x: this.viewWidth() / 2, y: this.stage.height() / 2 };
+  }
+
+  /** The view only fits itself the first time it has a size: after that the camera stays where the user left it. */
   resize() {
     this.stage.size({ width: this.container.clientWidth, height: this.container.clientHeight });
-    this.fit();
+    if (this.fitted) this.render();
+    else this.fit();
   }
 
   setCamera(scale, x, y) {
@@ -151,12 +165,12 @@ export class PlotCanvas {
 
   /** The middle of what's on screen, in plot coordinates: where new markup is placed. */
   viewCentrePlot() {
-    const at = this.toWorld({ x: this.stage.width() / 2, y: this.stage.height() / 2 });
+    const at = this.toWorld(this.viewCentre());
     return viewToPlot(this.background.layout, at.x, at.y);
   }
 
   /** Zoom by a factor, keeping the point `around` (screen pixels) fixed. Defaults to the pointer, or the centre. */
-  zoomBy(factor, around = this.hover ?? { x: this.stage.width() / 2, y: this.stage.height() / 2 }) {
+  zoomBy(factor, around = this.hover ?? this.viewCentre()) {
     if (!this.background) return;
     const oldScale = this.scale;
     const newScale = clamp(oldScale * factor, 0.02, 40);
@@ -861,7 +875,7 @@ export class PlotCanvas {
     if (key === 'g') this.startGrab();
     if (key === 't' && this.mode === 'markup' && this.background) {
       event.preventDefault();
-      const screen = this.lastPointer ?? { x: this.stage.width() / 2, y: this.stage.height() / 2 };
+      const screen = this.lastPointer ?? this.viewCentre();
       const at = this.toWorld(screen);
       this.actions.addItem(viewToPlot(this.background.layout, at.x, at.y));
     }
@@ -873,7 +887,7 @@ export class PlotCanvas {
   /** G: the selection follows the pointer until a click or Enter drops it, or Esc cancels. */
   startGrab() {
     if (!this.background || !this.editsItems() || !this.ui.selection.length || this.drag) return;
-    const screen = this.lastPointer ?? { x: this.stage.width() / 2, y: this.stage.height() / 2 };
+    const screen = this.lastPointer ?? this.viewCentre();
     this.drag = { type: 'grab', start: this.toWorld(screen), origins: this.selectedOrigins() };
     this.ui.dragging = true;
     this.ui.grabbing = true;
@@ -963,11 +977,11 @@ export class PlotCanvas {
     context.moveTo(0, size / 2); context.lineTo(size, size / 2);
     context.stroke();
 
-    // Sit in the bottom corner away from the pointer (the toolbar is top right).
+    // Sit in the bottom corner of the uncovered view, away from the pointer.
     const bounds = this.container.getBoundingClientRect();
-    const pointerOnRight = event.clientX - bounds.left > bounds.width / 2;
-    canvas.style.left = pointerOnRight ? '12px' : '';
-    canvas.style.right = pointerOnRight ? '' : '12px';
+    const pointerOnRight = event.clientX - bounds.left > this.viewWidth() / 2;
+    canvas.style.left = pointerOnRight ? 'var(--float-gap)' : '';
+    canvas.style.right = pointerOnRight ? '' : `calc(${this.coveredRight()}px + var(--float-gap))`;
     canvas.hidden = false;
   }
 

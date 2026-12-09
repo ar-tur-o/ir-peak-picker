@@ -20,7 +20,7 @@ Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are
 
 ## Controls
 
-Designed to work on a laptop trackpad as well as with a mouse. The canvas shows a card listing the controls for the current step; turn it on and off with **Controls** in the canvas toolbar or `?` (it starts hidden on narrow screens).
+Designed to work on a laptop trackpad as well as with a mouse. The canvas shows a card listing the controls for the current step; turn it on and off with **Toggle Controls** in the canvas toolbar or `?` (it starts hidden on narrow screens).
 
 | Action | Control |
 |---|---|
@@ -36,11 +36,11 @@ Designed to work on a laptop trackpad as well as with a mouse. The canvas shows 
 | Delete | Delete or Backspace |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z, or the toolbar |
 | Show / hide the sidebar | Ctrl+\\ or the toolbar |
-| Show / hide the controls card | `?` or Controls in the toolbar |
+| Show / hide the controls card | `?` or Toggle Controls in the toolbar |
 
 ## Interface conventions
 
-Every sidebar panel follows the same order: a title (with a count, or the axis quantity as a subtitle), plain-text instructions, the content with short help directly under each field or list, callouts for status only (info, success, warning, error), then one primary button to the next step, labeled with its name and an arrow (e.g. "Y axis →"). Controls for the canvas live in the controls card on the canvas, not in the sidebar. Confirmations and short-lived problems appear as toasts; problems with a field or a step appear in place. Text uses American spelling and sentence case.
+The canvas fills the window; the sidebar, toolbar, controls card and menus float over it as frosted cards (on Export the sidebar sits beside the preview instead). Layout, panel structure, buttons, wording and messages follow [docs/DESIGN.md](docs/DESIGN.md).
 
 ## How values are calculated
 
@@ -64,6 +64,7 @@ Then open http://localhost:8000. Libraries load from the jsDelivr CDN, so an int
 |---|---|
 | `index.html` | Page layout; also the Vue template |
 | `css/app.css` | Styles |
+| `docs/DESIGN.md` | Design guide: layout, panels, buttons, wording |
 | `js/app.js` | App logic: steps, sidebar, selection, export, keyboard |
 | `js/store.js` | Shared state, settings, saving to the browser |
 | `js/geometry.js` | Perspective correction and image straightening |

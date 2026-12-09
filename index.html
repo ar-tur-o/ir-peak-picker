@@ -24,7 +24,9 @@
     <button class="ghost" v-cloak @click="openSettings">Settings</button>
   </header>
 
-  <main class="work" :class="{ 'side-closed': !settings.sidebarOpen }" :style="{ '--side-w': settings.sidebarWidth + 'px' }">
+  <!-- The canvas fills the work area and everything else floats over it (frosted .glass cards), except on Export,
+       where the sidebar docks beside the preview. See docs/DESIGN.md. -->
+  <main class="work" :class="{ floating: !sidebarDocked, docked: sidebarDocked, 'side-open': settings.sidebarOpen }" :style="{ '--side-w': settings.sidebarWidth + 'px' }">
     <section class="stage">
       <div ref="canvasHost" class="canvas-host"></div>
       <canvas ref="loupe" class="loupe" width="168" height="168" hidden></canvas>
@@ -32,7 +34,7 @@
       <!-- Import: drop zone over the empty canvas -->
       <div v-cloak v-if="session.step === 'import'" class="dropzone" :class="{ over: dragOver }"
            @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop">
-        <div class="drop-card">
+        <div class="drop-card glass">
           <p class="drop-title">Drop a scanned IR spectrum here</p>
           <p><button class="primary" @click="fileInput.click()">Choose an image…</button></p>
           <p class="help">Or paste one with Ctrl+V. PNG, JPEG or WebP; the image stays in this browser.</p>
@@ -51,8 +53,9 @@
         <pre v-else class="export-preview">{{ exportText }}</pre>
       </div>
 
-      <!-- Canvas toolbar: undo, zoom, sidebar -->
-      <div v-cloak v-if="hasCanvas" class="canvas-tools" :class="{ 'below-ruler': rulersShown }" role="toolbar" aria-label="Canvas">
+      <!-- Pinned top left: the toolbar (undo, zoom, controls, sidebar), then the controls card under it -->
+      <div v-cloak v-if="hasCanvas" class="float-stack" :class="{ 'clear-rulers': rulersShown }">
+      <div class="canvas-tools glass" role="toolbar" aria-label="Canvas">
         <button class="tool" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!activeHistory?.canUndo" @click="undo">↶</button>
         <button class="tool" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!activeHistory?.canRedo" @click="redo">↷</button>
         <span class="tool-gap"></span>
@@ -63,15 +66,24 @@
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg>
         </button>
         <span class="tool-gap"></span>
-        <button class="tool text" :class="{ on: controlsShown }" :title="`${controlsShown ? 'Hide' : 'View'} controls (?)`"
-                :aria-pressed="controlsShown" @click="toggleControls">Controls</button>
+        <button class="tool text" :class="{ on: controlsShown }" :title="`${controlsShown ? 'Hide' : 'Show'} the controls card (?)`"
+                :aria-pressed="controlsShown" @click="toggleControls">Toggle Controls</button>
         <button class="tool" :class="{ on: settings.sidebarOpen }" :title="`${settings.sidebarOpen ? 'Hide' : 'Show'} sidebar (Ctrl+\\)`"
                 :aria-label="`${settings.sidebarOpen ? 'Hide' : 'Show'} sidebar`" :aria-pressed="settings.sidebarOpen" @click="toggleSidebar">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor"/><rect x="10" y="3" width="4" height="10" fill="currentColor" :opacity="settings.sidebarOpen ? 1 : 0.25"/></svg>
         </button>
       </div>
+      <!-- What the canvas responds to in this step -->
+      <dl v-if="controlsShown" class="controls-card glass" aria-label="Controls">
+        <template v-for="row in controls" :key="row.action">
+          <dt>{{ row.action }}</dt>
+          <dd><template v-for="(part, i) in row.parts" :key="i"><kbd v-if="part.key">{{ part.key }}</kbd><template v-else>{{ part.text }}</template></template></dd>
+        </template>
+      </dl>
+      </div>
+
       <!-- Suggested assignments for one peak (double-click it) -->
-      <div v-cloak v-if="assignMenu" ref="assignMenuEl" class="assign-menu" role="dialog" aria-label="Suggested assignments"
+      <div v-cloak v-if="assignMenu" ref="assignMenuEl" class="assign-menu glass" role="dialog" aria-label="Suggested assignments"
            :style="{ left: `${assignMenuPosition.left}px`, top: `${assignMenuPosition.top}px` }">
         <div class="assign-head">
           <span><b>{{ formatX(assignMenu.row.x) }} {{ xUnit.label }}</b> <span class="muted">possible assignments</span></span>
@@ -106,14 +118,6 @@
         </p>
       </div>
 
-      <!-- What the canvas responds to in this step -->
-      <dl v-cloak v-if="hasCanvas && controlsShown" class="controls-card" :class="{ 'beside-ruler': rulersShown }" aria-label="Controls">
-        <template v-for="row in controls" :key="row.action">
-          <dt>{{ row.action }}</dt>
-          <dd><template v-for="(part, i) in row.parts" :key="i"><kbd v-if="part.key">{{ part.key }}</kbd><template v-else>{{ part.text }}</template></template></dd>
-        </template>
-      </dl>
-
       <p v-cloak v-if="ui.cropping !== null" class="canvas-chip">Cropping. Drag the handles or the picture; Enter or a click outside finishes.</p>
       <p v-cloak v-if="ui.grabbing" class="canvas-chip">Moving {{ ui.selection.length }}. Click or Enter drops it; Esc cancels.</p>
       <p v-cloak v-if="busy" class="canvas-chip">{{ busy }}</p>
@@ -122,7 +126,7 @@
     <div v-if="settings.sidebarOpen" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"
          title="Drag to resize. Double-click to reset." @pointerdown="startResize" @dblclick="resetSidebar"></div>
 
-    <aside v-if="settings.sidebarOpen" class="side" v-cloak>
+    <aside v-if="settings.sidebarOpen" class="side" :class="{ glass: !sidebarDocked }" v-cloak>
       <!-- Every panel: title, instructions, content (help under each field), status callouts, then the next step. -->
 
       <!-- Step 1: Import -->

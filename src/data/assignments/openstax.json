@@ -1,0 +1,776 @@
+{
+  "source": {
+    "id": "openstax",
+    "short": "OpenStax",
+    "title": "Organic Chemistry",
+    "authors": "John McMurry",
+    "publisher": "OpenStax",
+    "year": 2023,
+    "url": "https://openstax.org/details/books/organic-chemistry",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "retrieved": "2026-12-09",
+    "attribution": "Access for free at https://openstax.org/books/organic-chemistry/pages/1-why-this-chapter",
+    "changes": "Rows of Tables 12.1, 19.2 and 21.3 and of the substitution table in Section 15.7, stored as data: a single value is a band from that value to itself, intensity is written on a w/m/s scale beside the book's own word, and each row is tagged with the catalogue entry it describes."
+  },
+  "rows": [
+    {
+      "entry": "c-h-stretching-alkane",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 2850,
+          "high": 2960
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c-h-stretching-alkene",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 3020,
+          "high": 3100
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c=c-stretching-alkene",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1640,
+          "high": 1680
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table gives this class as a whole, so it gets its own general entry."
+    },
+    {
+      "entry": "c-h-stretching-alkyne",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 3300,
+          "high": 3300
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c≡c-stretching-alkyne",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 2100,
+          "high": 2260
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table gives this class as a whole, so it gets its own general entry."
+    },
+    {
+      "entry": "c-cl-stretching-halo-compound",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 600,
+          "high": 800
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c-br-stretching-halo-compound",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 500,
+          "high": 600
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "o-h-stretching-alcohol",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 3400,
+          "high": 3650
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong, broad",
+      "shape": "broad",
+      "note": null,
+      "mappingNote": "The table gives this class as a whole, so it gets its own general entry."
+    },
+    {
+      "entry": "c-o-stretching-alcohol",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1050,
+          "high": 1150
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table gives this class as a whole, so it gets its own general entry."
+    },
+    {
+      "entry": "c-h-stretching-aromatic",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 3030,
+          "high": 3030
+        }
+      ],
+      "intensity": "w",
+      "intensityText": "Weak",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c-h-bending-aromatic-compound-overtone",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1660,
+          "high": 2000
+        }
+      ],
+      "intensity": "w",
+      "intensityText": "Weak",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table lists it as an aromatic-ring absorption; it is the same weak 2000–1660 band LibreTexts gives as C–H bending overtones."
+    },
+    {
+      "entry": "c=c-stretching-aromatic",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1450,
+          "high": 1600
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": "usually strongest near 1600 and 1500 (Section 15.7)"
+    },
+    {
+      "entry": "n-h-stretching-amine",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 3300,
+          "high": 3500
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table gives this class as a whole, so it gets its own general entry."
+    },
+    {
+      "entry": "c-n-stretching-amine",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1030,
+          "high": 1230
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c=o-stretching-carbonyl",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1670,
+          "high": 1780
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table gives this class as a whole, so it gets its own general entry."
+    },
+    {
+      "entry": "c=o-stretching-aldehyde",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1730,
+          "high": 1730
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c=o-stretching-aliphatic-ketone-or-cyclohexanone-or-cyclopentenone",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1715,
+          "high": 1715
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c=o-stretching-esters-6-membered-lactone",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1735,
+          "high": 1735
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c=o-stretching-amide",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1690,
+          "high": 1690
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table gives this class as a whole, so it gets its own general entry."
+    },
+    {
+      "entry": "c=o-stretching-carboxylic-acid-dimer",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1710,
+          "high": 1710
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "The table gives no state; 1710 is the hydrogen-bonded dimer, the usual form of an acid in a sample."
+    },
+    {
+      "entry": "o-h-stretching-carboxylic-acid-usually-centered-on-3000-cm",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 2500,
+          "high": 3100
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong, broad",
+      "shape": "broad",
+      "note": null
+    },
+    {
+      "entry": "c≡n-stretching-nitrile",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 2210,
+          "high": 2260
+        }
+      ],
+      "intensity": "m",
+      "intensityText": "Medium",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "n-o-stretching-nitro-compound",
+      "location": "Section 12.7, Table 12.1",
+      "bands": [
+        {
+          "low": 1540,
+          "high": 1540
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c-h-bending-monosubstituted-benzene-derivative",
+      "location": "Section 15.7",
+      "bands": [
+        {
+          "low": 690,
+          "high": 710
+        },
+        {
+          "low": 730,
+          "high": 770
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "Strong, from the section text: strong absorptions in 690–900 due to C–H out-of-plane bending"
+    },
+    {
+      "entry": "c-h-bending-1-2-disubstituted",
+      "location": "Section 15.7",
+      "bands": [
+        {
+          "low": 735,
+          "high": 770
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": "o-disubstituted",
+      "mappingNote": "Strong, from the section text: strong absorptions in 690–900 due to C–H out-of-plane bending"
+    },
+    {
+      "entry": "c-h-bending-1-3-disubstituted",
+      "location": "Section 15.7",
+      "bands": [
+        {
+          "low": 690,
+          "high": 710
+        },
+        {
+          "low": 810,
+          "high": 850
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": "m-disubstituted",
+      "mappingNote": "Strong, from the section text: strong absorptions in 690–900 due to C–H out-of-plane bending"
+    },
+    {
+      "entry": "c-h-bending-1-4-disubstituted-or-1-2-3-4-tetrasubstituted",
+      "location": "Section 15.7",
+      "bands": [
+        {
+          "low": 810,
+          "high": 840
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": "p-disubstituted",
+      "mappingNote": "Strong, from the section text: strong absorptions in 690–900 due to C–H out-of-plane bending. OpenStax gives the 1,4 pattern only."
+    },
+    {
+      "entry": "c-h-bending-1-2-4-trisubstituted",
+      "location": "Section 15.7",
+      "bands": [
+        {
+          "low": 780,
+          "high": 830
+        },
+        {
+          "low": 870,
+          "high": 900
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "Strong, from the section text: strong absorptions in 690–900 due to C–H out-of-plane bending"
+    },
+    {
+      "entry": "c-h-bending-1-2-3-trisubstituted",
+      "location": "Section 15.7",
+      "bands": [
+        {
+          "low": 670,
+          "high": 720
+        },
+        {
+          "low": 750,
+          "high": 790
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "Strong, from the section text: strong absorptions in 690–900 due to C–H out-of-plane bending"
+    },
+    {
+      "entry": "c-h-bending-1-3-5-trisubstituted",
+      "location": "Section 15.7",
+      "bands": [
+        {
+          "low": 660,
+          "high": 700
+        },
+        {
+          "low": 830,
+          "high": 900
+        }
+      ],
+      "intensity": "s",
+      "intensityText": "Strong",
+      "shape": null,
+      "note": null,
+      "mappingNote": "Strong, from the section text: strong absorptions in 690–900 due to C–H out-of-plane bending"
+    },
+    {
+      "entry": "c=o-stretching-aldehyde",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1730,
+          "high": 1730
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated aldehyde, e.g. CH₃CHO"
+    },
+    {
+      "entry": "c=o-stretching-conjugated-aldehyde",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1705,
+          "high": 1705
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "aromatic aldehyde, e.g. PhCHO"
+    },
+    {
+      "entry": "c=o-stretching-conjugated-aldehyde",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1705,
+          "high": 1705
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "α,β-unsaturated aldehyde, e.g. H₂C=CHCHO"
+    },
+    {
+      "entry": "c=o-stretching-aliphatic-ketone-or-cyclohexanone-or-cyclopentenone",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1715,
+          "high": 1715
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated ketone, e.g. CH₃COCH₃"
+    },
+    {
+      "entry": "c=o-stretching-aliphatic-ketone-or-cyclohexanone-or-cyclopentenone",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1715,
+          "high": 1715
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "cyclohexanone"
+    },
+    {
+      "entry": "c=o-stretching-cyclopentanone",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1750,
+          "high": 1750
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c=o-stretching-cyclobutanone",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1785,
+          "high": 1785
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": null
+    },
+    {
+      "entry": "c=o-stretching-conjugated-ketone",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1690,
+          "high": 1690
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "aromatic ketone, e.g. PhCOCH₃"
+    },
+    {
+      "entry": "c=o-stretching-conjugated-ketone",
+      "location": "Section 19.14, Table 19.2",
+      "bands": [
+        {
+          "low": 1685,
+          "high": 1685
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "α,β-unsaturated ketone, e.g. H₂C=CHCOCH₃"
+    },
+    {
+      "entry": "c=o-stretching-acid-halide",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1810,
+          "high": 1810
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated acid chloride, e.g. acetyl chloride"
+    },
+    {
+      "entry": "c=o-stretching-conjugated-acid-halide",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1770,
+          "high": 1770
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "aromatic acid chloride, e.g. benzoyl chloride",
+      "mappingNote": "Aromatic is one kind of conjugated."
+    },
+    {
+      "entry": "c=o-stretching-anhydride",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1820,
+          "high": 1820
+        },
+        {
+          "low": 1760,
+          "high": 1760
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated, e.g. acetic anhydride"
+    },
+    {
+      "entry": "c=o-stretching-esters-6-membered-lactone",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1735,
+          "high": 1735
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated ester, e.g. ethyl acetate"
+    },
+    {
+      "entry": "c=o-stretching-aromatic-ester",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1720,
+          "high": 1720
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "e.g. ethyl benzoate",
+      "mappingNote": "LibreTexts' neighbouring entry is α,β-unsaturated esters, which does not include aromatic ones, so this gets its own entry."
+    },
+    {
+      "entry": "c=o-stretching-primary-amide-free-associated-1650",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1690,
+          "high": 1690
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated amide, e.g. acetamide"
+    },
+    {
+      "entry": "c=o-stretching-aromatic-amide",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1675,
+          "high": 1675
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "e.g. benzamide"
+    },
+    {
+      "entry": "c=o-stretching-secondary-amide-free-associated-1640",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1680,
+          "high": 1680
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "N-substituted, e.g. N-methylacetamide"
+    },
+    {
+      "entry": "c=o-stretching-tertiary-amide-free-associated-1630",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1650,
+          "high": 1650
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "N,N-disubstituted, e.g. N,N-dimethylacetamide",
+      "mappingNote": "OpenStax gives no state; its 1650 lies between LibreTexts' free (1680) and associated (1630) values."
+    },
+    {
+      "entry": "c=o-stretching-aldehyde",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1730,
+          "high": 1730
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated, e.g. acetaldehyde"
+    },
+    {
+      "entry": "c=o-stretching-aliphatic-ketone-or-cyclohexanone-or-cyclopentenone",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1715,
+          "high": 1715
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated, e.g. acetone"
+    },
+    {
+      "entry": "c=o-stretching-carboxylic-acid-dimer",
+      "location": "Section 21.10, Table 21.3",
+      "bands": [
+        {
+          "low": 1710,
+          "high": 1710
+        }
+      ],
+      "intensity": null,
+      "intensityText": null,
+      "shape": null,
+      "note": "saturated, e.g. acetic acid",
+      "mappingNote": "The table gives no state; 1710 is the hydrogen-bonded dimer."
+    }
+  ]
+}

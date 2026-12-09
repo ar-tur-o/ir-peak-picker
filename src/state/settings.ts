@@ -5,7 +5,7 @@
 // migrateSettings(), which only lets through values of the right kind.
 
 import { reactive } from 'vue';
-import { COLUMN_KEYS, type ColumnKey } from '../domain/export-text';
+import { COLUMN_KEYS, COLUMNS_OFF_BY_DEFAULT, type ColumnKey } from '../domain/export-text';
 import { isScale } from '../domain/axis';
 import { isXUnit, isYUnit } from '../domain/units';
 import type { ScaleId, XUnitId, YUnitId } from '../domain/types';
@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   sidebarWidth: LAYOUT.sidebar.defaultWidth,
   sidebarOpen: true,
   showControls: null,
-  exportColumns: Object.fromEntries(COLUMN_KEYS.map((key) => [key, true])) as Record<ColumnKey, boolean>,
+  exportColumns: Object.fromEntries(COLUMN_KEYS.map((key) => [key, !COLUMNS_OFF_BY_DEFAULT.includes(key)])) as Record<ColumnKey, boolean>,
   exportImage: { markers: true, peakLabels: true, labels: 'wavenumber', baseline: true, markup: true, scale: 2 },
 } satisfies Settings);
 

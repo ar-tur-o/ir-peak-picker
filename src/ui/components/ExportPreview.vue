@@ -8,7 +8,7 @@ import { IMAGE_LAYERS, renderLayer, visibleLayers, type ImageLayer } from '../..
 import { plotImage } from '../../state/scan';
 import { settings } from '../../state/settings';
 import { toast } from '../../state/ui';
-import { exportFormat, exportText, imageInput } from '../composables/exporting';
+import { copyReferences, exportFormat, exportText, imageInput, referencesText } from '../composables/exporting';
 
 const stack = ref<HTMLElement | null>(null);
 const layers = new Map<ImageLayer, { key: string; canvas: HTMLCanvasElement }>();
@@ -82,6 +82,15 @@ onUnmounted(() => { clearTimeout(timer); job++; });
 <template>
   <div class="export-view">
     <div v-if="exportFormat === 'png'" ref="stack" class="export-image" role="img" aria-label="Preview of the exported image"></div>
-    <pre v-else class="export-preview">{{ exportText }}</pre>
+    <template v-else>
+      <pre class="export-preview text-box">{{ exportText }}</pre>
+      <section v-if="referencesText" class="export-references" aria-labelledby="references-title">
+        <div class="export-references-head">
+          <h3 id="references-title">References</h3>
+          <button title="Copy the references to the clipboard" @click="copyReferences">Copy</button>
+        </div>
+        <pre class="references-text text-box">{{ referencesText }}</pre>
+      </section>
+    </template>
   </div>
 </template>

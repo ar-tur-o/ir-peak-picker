@@ -1,0 +1,890 @@
+[
+  {
+    "id": "o-h-stretching-alcohol-free",
+    "bond": "O-H",
+    "vibration": "stretching",
+    "compound": "alcohol",
+    "qualifier": "free",
+    "smarts": null
+  },
+  {
+    "id": "o-h-stretching-alcohol-intermolecular-bonded",
+    "bond": "O-H",
+    "vibration": "stretching",
+    "compound": "alcohol",
+    "qualifier": "intermolecular bonded",
+    "smarts": null
+  },
+  {
+    "id": "n-h-stretching-primary-amine",
+    "bond": "N-H",
+    "vibration": "stretching",
+    "compound": "primary amine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n-h-stretching-aliphatic-primary-amine",
+    "bond": "N-H",
+    "vibration": "stretching",
+    "compound": "aliphatic primary amine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n-h-stretching-secondary-amine",
+    "bond": "N-H",
+    "vibration": "stretching",
+    "compound": "secondary amine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "o-h-stretching-carboxylic-acid-usually-centered-on-3000-cm",
+    "bond": "O-H",
+    "vibration": "stretching",
+    "compound": "carboxylic acid",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "o-h-stretching-alcohol-intramolecular-bonded",
+    "bond": "O-H",
+    "vibration": "stretching",
+    "compound": "alcohol",
+    "qualifier": "intramolecular bonded",
+    "smarts": null
+  },
+  {
+    "id": "n-h-stretching-amine-salt",
+    "bond": "N-H",
+    "vibration": "stretching",
+    "compound": "amine salt",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-stretching-alkyne",
+    "bond": "C-H",
+    "vibration": "stretching",
+    "compound": "alkyne",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-stretching-alkene",
+    "bond": "C-H",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-stretching-alkane",
+    "bond": "C-H",
+    "vibration": "stretching",
+    "compound": "alkane",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-stretching-aldehyde-doublet",
+    "bond": "C-H",
+    "vibration": "stretching",
+    "compound": "aldehyde",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "s-h-stretching-thiol",
+    "bond": "S-H",
+    "vibration": "stretching",
+    "compound": "thiol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "o=c=o-stretching-carbon-dioxide",
+    "bond": "O=C=O",
+    "vibration": "stretching",
+    "compound": "carbon dioxide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n=c=o-stretching-isocyanate",
+    "bond": "N=C=O",
+    "vibration": "stretching",
+    "compound": "isocyanate",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c≡n-stretching-nitrile",
+    "bond": "C≡N",
+    "vibration": "stretching",
+    "compound": "nitrile",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c≡c-stretching-alkyne-disubstituted",
+    "bond": "C≡C",
+    "vibration": "stretching",
+    "compound": "alkyne",
+    "qualifier": "disubstituted",
+    "smarts": null
+  },
+  {
+    "id": "s-c≡n-stretching-thiocyanate",
+    "bond": "S-C≡N",
+    "vibration": "stretching",
+    "compound": "thiocyanate",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n=n=n-stretching-azide",
+    "bond": "N=N=N",
+    "vibration": "stretching",
+    "compound": "azide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c=o-stretching-ketene",
+    "bond": "C=C=O",
+    "vibration": "stretching",
+    "compound": "ketene",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n=c=n-stretching-carbodiimide",
+    "bond": "N=C=N",
+    "vibration": "stretching",
+    "compound": "carbodiimide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c≡c-stretching-alkyne-monosubstituted",
+    "bond": "C≡C",
+    "vibration": "stretching",
+    "compound": "alkyne",
+    "qualifier": "monosubstituted",
+    "smarts": null
+  },
+  {
+    "id": "n=c=s-stretching-isothiocyanate",
+    "bond": "N=C=S",
+    "vibration": "stretching",
+    "compound": "isothiocyanate",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c=c-stretching-allene",
+    "bond": "C=C=C",
+    "vibration": "stretching",
+    "compound": "allene",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c=n-stretching-ketenimine",
+    "bond": "C=C=N",
+    "vibration": "stretching",
+    "compound": "ketenimine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-aromatic-compound-overtone",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "aromatic compound",
+    "qualifier": "overtone",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-anhydride",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "anhydride",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-acid-halide",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "acid halide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-conjugated-acid-halide",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "conjugated acid halide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-conjugated-anhydride",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "conjugated anhydride",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-vinyl-phenyl-ester",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "vinyl / phenyl ester",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-carboxylic-acid-monomer",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "carboxylic acid",
+    "qualifier": "monomer",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-esters-6-membered-lactone",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "esters",
+    "qualifier": "or 6-membered lactone",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-δ-lactone-γ-1770",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "δ-lactone",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-cyclopentanone",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "cyclopentanone",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-aldehyde",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "aldehyde",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-α-β-unsaturated-ester-or-formates",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "α,β-unsaturated ester",
+    "qualifier": "or formates",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-aliphatic-ketone-or-cyclohexanone-or-cyclopentenone",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "aliphatic ketone",
+    "qualifier": "or cyclohexanone or cyclopentenone",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-carboxylic-acid-dimer",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "carboxylic acid",
+    "qualifier": "dimer",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-conjugated-acid-dimer",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "conjugated acid",
+    "qualifier": "dimer",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-conjugated-aldehyde",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "conjugated aldehyde",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-primary-amide-free-associated-1650",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "primary amide",
+    "qualifier": "free",
+    "smarts": null
+  },
+  {
+    "id": "c=n-stretching-imine-oxime",
+    "bond": "C=N",
+    "vibration": "stretching",
+    "compound": "imine / oxime",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-conjugated-ketone",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "conjugated ketone",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-secondary-amide-free-associated-1640",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "secondary amide",
+    "qualifier": "free",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-tertiary-amide-free-associated-1630",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "tertiary amide",
+    "qualifier": "free",
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-δ-lactam-γ-1750-1700-β-1760-1730",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "δ-lactam",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-alkene-disubstituted-trans",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": "disubstituted (trans)",
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-alkene-trisubstituted",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": "trisubstituted",
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-alkene-tetrasubstituted",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": "tetrasubstituted",
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-alkene-disubstituted-cis",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": "disubstituted (cis)",
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-alkene-vinylidene",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": "vinylidene",
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-conjugated-alkene",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "conjugated alkene",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n-h-bending-amine",
+    "bond": "N-H",
+    "vibration": "bending",
+    "compound": "amine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-cyclic-alkene",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "cyclic alkene",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-alkene-monosubstituted",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": "monosubstituted",
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-α-β-unsaturated-ketone",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "α,β-unsaturated ketone",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n-o-stretching-nitro-compound",
+    "bond": "N-O",
+    "vibration": "stretching",
+    "compound": "nitro compound",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-alkane-methylene-group",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "alkane",
+    "qualifier": "methylene group",
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-alkane-methyl-group",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "alkane",
+    "qualifier": "methyl group",
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-aldehyde",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "aldehyde",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-alkane-gem-dimethyl",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "alkane",
+    "qualifier": "gem dimethyl",
+    "smarts": null
+  },
+  {
+    "id": "o-h-bending-carboxylic-acid",
+    "bond": "O-H",
+    "vibration": "bending",
+    "compound": "carboxylic acid",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "o-h-bending-alcohol",
+    "bond": "O-H",
+    "vibration": "bending",
+    "compound": "alcohol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "s=o-stretching-sulfate",
+    "bond": "S=O",
+    "vibration": "stretching",
+    "compound": "sulfate",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "s=o-stretching-sulfonyl-chloride",
+    "bond": "S=O",
+    "vibration": "stretching",
+    "compound": "sulfonyl chloride",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-f-stretching-fluoro-compound",
+    "bond": "C-F",
+    "vibration": "stretching",
+    "compound": "fluoro compound",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "o-h-bending-phenol",
+    "bond": "O-H",
+    "vibration": "bending",
+    "compound": "phenol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "s=o-stretching-sulfonate",
+    "bond": "S=O",
+    "vibration": "stretching",
+    "compound": "sulfonate",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "s=o-stretching-sulfonamide",
+    "bond": "S=O",
+    "vibration": "stretching",
+    "compound": "sulfonamide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "s=o-stretching-sulfonic-acid-anhydrous-hydrate-1230-1120",
+    "bond": "S=O",
+    "vibration": "stretching",
+    "compound": "sulfonic acid",
+    "qualifier": "anhydrous",
+    "smarts": null
+  },
+  {
+    "id": "s=o-stretching-sulfone",
+    "bond": "S=O",
+    "vibration": "stretching",
+    "compound": "sulfone",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-n-stretching-aromatic-amine",
+    "bond": "C-N",
+    "vibration": "stretching",
+    "compound": "aromatic amine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-aromatic-ester",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "aromatic ester",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-alkyl-aryl-ether",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "alkyl aryl ether",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-n-stretching-amine",
+    "bond": "C-N",
+    "vibration": "stretching",
+    "compound": "amine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-vinyl-ether",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "vinyl ether",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-ester",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "ester",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-tertiary-alcohol",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "tertiary alcohol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-aliphatic-ether",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "aliphatic ether",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-secondary-alcohol",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "secondary alcohol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-primary-alcohol",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "primary alcohol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "s=o-stretching-sulfoxide",
+    "bond": "S=O",
+    "vibration": "stretching",
+    "compound": "sulfoxide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "co-o-co-stretching-anhydride",
+    "bond": "CO-O-CO",
+    "vibration": "stretching",
+    "compound": "anhydride",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c-bending-alkene-monosubstituted",
+    "bond": "C=C",
+    "vibration": "bending",
+    "compound": "alkene",
+    "qualifier": "monosubstituted",
+    "smarts": null
+  },
+  {
+    "id": "c=c-bending-alkene-disubstituted-trans",
+    "bond": "C=C",
+    "vibration": "bending",
+    "compound": "alkene",
+    "qualifier": "disubstituted (trans)",
+    "smarts": null
+  },
+  {
+    "id": "c=c-bending-alkene-vinylidene",
+    "bond": "C=C",
+    "vibration": "bending",
+    "compound": "alkene",
+    "qualifier": "vinylidene",
+    "smarts": null
+  },
+  {
+    "id": "c-cl-stretching-halo-compound",
+    "bond": "C-Cl",
+    "vibration": "stretching",
+    "compound": "halo compound",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c-bending-alkene-trisubstituted",
+    "bond": "C=C",
+    "vibration": "bending",
+    "compound": "alkene",
+    "qualifier": "trisubstituted",
+    "smarts": null
+  },
+  {
+    "id": "c=c-bending-alkene-disubstituted-cis",
+    "bond": "C=C",
+    "vibration": "bending",
+    "compound": "alkene",
+    "qualifier": "disubstituted (cis)",
+    "smarts": null
+  },
+  {
+    "id": "c-br-stretching-halo-compound",
+    "bond": "C-Br",
+    "vibration": "stretching",
+    "compound": "halo compound",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-i-stretching-halo-compound",
+    "bond": "C-I",
+    "vibration": "stretching",
+    "compound": "halo compound",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-1-2-4-trisubstituted",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "1,2,4-trisubstituted",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-1-3-disubstituted",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "1,3-disubstituted",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-1-4-disubstituted-or-1-2-3-4-tetrasubstituted",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "1,4-disubstituted or 1,2,3,4-tetrasubstituted",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-1-2-3-trisubstituted",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "1,2,3-trisubstituted",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-1-2-disubstituted",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "1,2-disubstituted",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-monosubstituted-benzene-derivative",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "monosubstituted benzene derivative",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-alkene",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "alkene",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c≡c-stretching-alkyne",
+    "bond": "C≡C",
+    "vibration": "stretching",
+    "compound": "alkyne",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "o-h-stretching-alcohol",
+    "bond": "O-H",
+    "vibration": "stretching",
+    "compound": "alcohol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-o-stretching-alcohol",
+    "bond": "C-O",
+    "vibration": "stretching",
+    "compound": "alcohol",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-stretching-aromatic",
+    "bond": "C-H",
+    "vibration": "stretching",
+    "compound": "aromatic compound",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=c-stretching-aromatic",
+    "bond": "C=C",
+    "vibration": "stretching",
+    "compound": "aromatic ring",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "n-h-stretching-amine",
+    "bond": "N-H",
+    "vibration": "stretching",
+    "compound": "amine",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-carbonyl",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "carbonyl compound",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-amide",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "amide",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c-h-bending-1-3-5-trisubstituted",
+    "bond": "C-H",
+    "vibration": "bending",
+    "compound": "1,3,5-trisubstituted",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-cyclobutanone",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "cyclobutanone",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-aromatic-ester",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "aromatic ester",
+    "qualifier": null,
+    "smarts": null
+  },
+  {
+    "id": "c=o-stretching-aromatic-amide",
+    "bond": "C=O",
+    "vibration": "stretching",
+    "compound": "aromatic amide",
+    "qualifier": null,
+    "smarts": null
+  }
+]

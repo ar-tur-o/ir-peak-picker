@@ -49,8 +49,8 @@ test.describe('Export', () => {
     await app.loadCalibratedSample();
     await app.goTo('Baseline');
     await app.mutate(`session.points.push(
-      { id: 401, u: 0.1, v: 0.3, intensity: null, width: 'broad', shoulder: false, split: false },
-      { id: 402, u: 0.6, v: 0.25, intensity: 'm', width: null, shoulder: true, split: false });`);
+      { id: 401, u: 0.1, v: 0.3, intensity: null, width: 'broad', shoulder: false, split: false, assignments: [] },
+      { id: 402, u: 0.6, v: 0.25, intensity: 'm', width: null, shoulder: true, split: false, assignments: [] });`);
     await app.goTo('Export');
   });
 
@@ -74,6 +74,18 @@ test.describe('Export', () => {
 
     await page.getByRole('button', { name: 'Report' }).click();
     expect((await app.exportText()).trim()).toMatch(/^IR \(cm⁻¹\): \d+ \(s, br\), \d+ \(m, sh\)$/);
+  });
+
+  test('sources and references for the assignments', async ({ app, page }) => {
+    await expect(page.locator('.export-references')).toHaveCount(0); // no assignments yet
+    await app.mutate(`session.points[0].assignments = ['c=o-stretching-cyclobutanone', 'c=o-stretching-aldehyde'];`);
+    await expect(page.locator('#col-sources')).not.toBeChecked();
+    await page.locator('#col-sources').check();
+    expect((await app.exportText()).split('\n')[0]).toMatch(/,Assignment,Sources$/);
+    const references = page.locator('.export-references');
+    await expect(references.getByRole('heading', { name: 'References' })).toBeVisible();
+    await expect(references.locator('pre')).toContainText('McMurry. Organic Chemistry. OpenStax, 2023.');
+    await expect(references.locator('pre')).toContainText('LibreTexts Chemistry');
   });
 
   test('the image preview is a stack of layers the checkboxes show and hide', async ({ page }) => {

@@ -14,9 +14,9 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 2. **Frame:** drag four handles onto the corners of the plot box. A perspective transform straightens skewed, rotated or photographed plots.
 3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labeled ticks and type their values. By default no scale is preselected, so each axis is set explicitly; a default scale per axis can be chosen in Settings. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
 4. **Baseline:** place anchor points along the spectrum's baseline.
-5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once. Double-click a peak to see possible assignments from a reference table (e.g. C=O stretch, aliphatic ketone) and pick one.
+5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once. Double-click a peak to see possible assignments from reference tables (e.g. C=O stretch, aliphatic ketone), each with the sources that list it, and pick one or several: the first picked is the main one.
 6. **Markup:** add notes to the plot: text, pictures (choose a file or paste one), and chemical structures typed as [SMILES](https://en.wikipedia.org/wiki/Simplified_molecular-input_line-entry_system) (e.g. `CC(=O)c1ccccc1`), drawn with SmilesDrawer. Items can be moved, resized and recolored; a structure's background color and opacity can be set, and images can be cropped. The sidebar lists the items as layers, top first: drag a row to reorder them. A text item left empty removes itself. Markup is shown faintly while picking peaks (can be turned off in Settings).
-7. **Export:** CSV, an aligned Markdown table, a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`, or an image (PNG) of the straightened plot. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak and the assignment. For the image, peak markers, peak labels (wavenumber, or wavenumber and assignment), the baseline and the markup can each be switched on or off, at 1×, 2× or 3× resolution; the preview shows and hides each one instantly.
+7. **Export:** CSV, an aligned Markdown table, a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`, or an image (PNG) of the straightened plot. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak, the assignments and (off by default) their sources; a References box below the preview lists the sources behind the assignments, ready to cite. For the image, peak markers, peak labels (wavenumber, or wavenumber and assignment), the baseline and the markup can each be switched on or off, at 1×, 2× or 3× resolution; the preview shows and hides each one instantly.
 
 Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. The theme (Device, Light or Dark), units, decimals, intensity thresholds and display options are set in Settings.
 
@@ -32,7 +32,7 @@ Designed to work on a laptop trackpad as well as with a mouse. The canvas shows 
 | Add a peak, baseline anchor or text note | Double-click on empty space; in Markup, `T` also adds text at the pointer |
 | Edit a markup item | Double-click it; drag a corner of the selected item to resize it |
 | Crop an image | Double-click it (or Crop in the sidebar), drag the handles or the picture; Enter, Esc, a double-click or a click outside finishes |
-| Suggest an assignment | Double-click a peak, or use the Assignment column in the list (+ or the current assignment); click a suggestion to pick it, click it again to remove it |
+| Suggest assignments | Double-click a peak, or use the Assignment column in the list (+ or the current assignment); click a suggestion to add it, click it again to remove it; "make main" puts it first |
 | Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
 | Nudge | Arrow keys move the selection, the active tick (←/→ on the X axis, ↑/↓ on the Y axis) or the last-dragged frame corner by 4 screen pixels; hold an arrow to speed up |
@@ -81,6 +81,7 @@ How the code is organized, and the rules for state, are in [docs/ARCHITECTURE.md
 | Folder | Purpose |
 |---|---|
 | `src/config` | Layout constants and the table of steps: one place for each |
+| `src/data` | Reference data: the assignment catalogue and one file per source (see its README) |
 | `src/domain` | Pure calculations: geometry, axes, baseline, peaks, exports, assignments. No DOM, no Vue |
 | `src/media` | Images and files: loading, straightening, picture pyramids, SMILES drawings, the sample |
 | `src/render` | Konva drawing shared by the canvas and the PNG export |
@@ -96,13 +97,18 @@ Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [d3-array a
 
 - Accuracy depends on the scan's resolution and on how carefully the frame, ticks and peaks are placed. Peaks are placed by hand; there is no automatic peak detection.
 - Peak width and notes are entered by hand; only intensity is calculated.
-- Suggested assignments are a lookup of typical ranges, not an identification. Ranges overlap, especially below 1500 cm⁻¹, so check a suggestion against the rest of the spectrum.
+- Suggested assignments are a lookup of typical ranges, not an identification. Ranges overlap, especially below 1500 cm⁻¹, so check a suggestion against the rest of the spectrum. The reference data comes from two textbook tables (LibreTexts and OpenStax); an entry is suggested if either places the peak in its range, and ranks higher when both do.
 - Structures come only from SMILES; there is no drawing editor or name lookup. Pictures are stored with the spectrum in the browser, so very large ones use storage.
 - Saved work lives in one browser. It does not sync between devices.
 - Touch screens are not supported.
 
 ## License
 
-[MIT](LICENSE), except `src/domain/assignments.ts`.
+[MIT](LICENSE), except the reference data in `src/data/assignments/`.
 
-`src/domain/assignments.ts` contains a table adapted from the [Infrared Spectroscopy Absorption Table](https://chem.libretexts.org/Ancillary_Materials/Reference/Reference_Tables/Spectroscopic_Reference_Tables/Infrared_Spectroscopy_Absorption_Table) (LibreTexts), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That file is under the same license: it may not be used commercially, and adaptations of it must be shared under CC BY-NC-SA 4.0. The changes made are listed at the top of the file. To use the rest of the app commercially, remove or replace that file.
+`src/data/assignments/` holds IR absorption data adapted from two sources, both licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/):
+
+- the [Infrared Spectroscopy Absorption Table](https://chem.libretexts.org/Ancillary_Materials/Reference/Reference_Tables/Spectroscopic_Reference_Tables/Infrared_Spectroscopy_Absorption_Table) (LibreTexts Chemistry);
+- John McMurry, [*Organic Chemistry*](https://openstax.org/details/books/organic-chemistry) (OpenStax, 2023), Tables 12.1, 19.2 and 21.3 and Section 15.7. Access for free at https://openstax.org/books/organic-chemistry/pages/1-why-this-chapter.
+
+That folder is under the same license: it may not be used commercially, and adaptations of it must be shared under CC BY-NC-SA 4.0. The changes made are described in each source file's `source.changes`. To use the rest of the app commercially, remove or replace that folder.

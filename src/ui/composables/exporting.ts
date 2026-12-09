@@ -1,7 +1,8 @@
 // The Export step: the peak list as text, the plot as a PNG, and copying or saving either.
 
 import { computed, ref } from 'vue';
-import { exportPeaks, type TextFormat } from '../../domain/export-text';
+import { assignmentGroup } from '../../domain/assignments';
+import { exportPeaks, exportReferences, type TextFormat } from '../../domain/export-text';
 import { downloadWithLink } from '../../media/files';
 import { renderPlotImage, type ImageInput } from '../../render/export-image';
 import { formatX, formatY, rows, xUnit, yUnit } from '../../state/derived';
@@ -22,6 +23,9 @@ export const exportText = computed(() => {
   });
 });
 
+/** The sources behind the assignments, for citing alongside the peak list. */
+export const referencesText = computed(() => (exportFormat.value === 'png' ? '' : exportReferences(rows.value)));
+
 const EXTENSIONS: Record<ExportFormat, string> = { csv: 'csv', md: 'md', report: 'txt', png: 'png' };
 export const exportExtension = computed(() => EXTENSIONS[exportFormat.value]);
 export const exportFilename = computed(() =>
@@ -36,7 +40,9 @@ export const imageInput = computed<ImageInput | null>(() => {
   const peaks = session.points.map((point) => {
     const row = byId.get(point.id);
     let label = row ? formatX(row.x) : '';
-    if (row && labels === 'assignment' && row.assignmentGroup) label += `\n${row.assignmentGroup}`;
+    const [first, ...others] = row?.assignments ?? [];
+    // The main assignment only, so the plot stays readable; "+2" says there are more.
+    if (labels === 'assignment' && first) label += `\n${assignmentGroup(first.entry)}${others.length ? ` +${others.length}` : ''}`;
     return { u: point.u, v: point.v, label };
   });
   return {
@@ -62,8 +68,14 @@ export async function copyExport() {
     }
     return;
   }
+  await copyText(exportText.value);
+}
+
+export const copyReferences = () => copyText(referencesText.value);
+
+async function copyText(text: string) {
   try {
-    await navigator.clipboard.writeText(exportText.value);
+    await navigator.clipboard.writeText(text);
     toast('Copied to the clipboard.');
   } catch {
     toast('This browser blocked copying. Select the text in the preview and copy it instead.');

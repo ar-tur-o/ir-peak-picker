@@ -1,3 +1,8 @@
 /* Export tab: the preview fills the main area */
 .export-view { position: absolute; inset: 0; overflow: auto; padding: 24px calc(var(--cover-right) + 24px) calc(var(--cover-bottom) + 24px) 24px; background: var(--bed); }
-.export-preview { font-family: var(--mono); font-size: 14px; line-height: 1.6; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 20px 24px; margin: 0; width: max-content; max-width: 100%; overflow-x: auto; white-space: pre; }
+.export-references { margin-top: 24px; width: min(720px, 100%); }
+.export-references-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.export-references-head h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.text-box { font-family: var(--mono); font-size: 14px; line-height: 1.6; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 20px 24px; margin: 0; width: max-content; max-width: 100%; overflow-x: auto; white-space: pre; }
+/* After .text-box, which it changes: references fill their section and wrap instead of scrolling. */
+.references-text { width: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

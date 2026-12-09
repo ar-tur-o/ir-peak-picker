@@ -45,8 +45,8 @@ export interface Peak extends UV {
   width: WidthId | null;
   shoulder: boolean;
   split: boolean;
-  /** An entry id from the assignments table. */
-  assignment?: string | null;
+  /** Catalogue entry ids (src/data/assignments/entries.json), the most likely first. */
+  assignments: string[];
 }
 
 export interface Anchor extends UV { id: number }

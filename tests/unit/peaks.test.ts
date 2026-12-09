@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { baselineAt, classifyIntensity, descriptorList, toAbsorbance } from '../../src/domain/baseline';
-import { exportPeaks, toCSV, toMarkdown, toReport, type TableOptions } from '../../src/domain/export-text';
+import { exportPeaks, exportReferences, toCSV, toMarkdown, toReport, type TableOptions } from '../../src/domain/export-text';
 import { formatFixed, peakRows, type Calibration } from '../../src/domain/peaks';
 import type { AxisModel } from '../../src/domain/axis';
 import type { Peak } from '../../src/domain/types';
@@ -13,7 +13,7 @@ const line = (a: number, b: number): AxisModel => ({
 const calibration: Calibration = { x: line(4000, -3600), y: line(0, 100), yUnit: 'pctT' };
 const thresholds = { strongPercent: 50, weakPercent: 20 };
 const peak = (id: number, u: number, v: number, extra: Partial<Peak> = {}): Peak =>
-  ({ id, u, v, intensity: null, width: null, shoulder: false, split: false, ...extra });
+  ({ id, u, v, intensity: null, width: null, shoulder: false, split: false, assignments: [], ...extra });
 
 describe('baseline', () => {
   it('interpolates between anchors and holds flat beyond them', () => {
@@ -73,11 +73,11 @@ describe('peakRows', () => {
 
 describe('text exports', () => {
   const rows = peakRows(
-    [peak(1, 0.5, 0.1, { width: 'broad', shoulder: true }), peak(2, 0.75, 0.5, { assignment: 'c-o-stretching-ketone-aliphatic' })],
+    [peak(1, 0.5, 0.1, { width: 'broad', shoulder: true }), peak(2, 0.75, 0.5, { assignments: ['c=o-stretching-aldehyde', 'c=o-stretching-cyclobutanone', 'not-an-entry'] })],
     [{ id: 3, u: 0, v: 0.9 }, { id: 4, u: 1, v: 0.9 }], calibration, thresholds, { key: 'x', dir: 'desc' });
   const options: TableOptions = {
     xUnit: unitFor('x', 'cm-1'), yUnit: unitFor('y', 'pctT'),
-    columns: { x: true, y: true, baseline: false, intensity: true, width: true, notes: true, assignment: false },
+    columns: { x: true, y: true, baseline: false, intensity: true, width: true, notes: true, assignment: false, sources: false },
     formatX: (value) => value.toFixed(0), formatY: (value) => value.toFixed(1),
   };
 
@@ -85,6 +85,20 @@ describe('text exports', () => {
     const csv = exportPeaks('csv', rows, options).trim().split('\n');
     expect(csv[0]).toBe('Wavenumber (cm^-1),Transmittance (%T),Intensity,Width,Notes');
     expect(csv[1]).toBe('2200,10.0,strong,broad,shoulder');
+  });
+
+  it('lists every assignment, the main one first, and their sources', () => {
+    const csv = exportPeaks('csv', rows, { ...options, columns: { ...options.columns, assignment: true, sources: true } }).trim().split('\n');
+    expect(csv[0]).toBe('Wavenumber (cm^-1),Transmittance (%T),Intensity,Width,Notes,Assignment,Sources');
+    expect(csv[2]).toBe('1300,50.0,medium,,,"C=O stretch, aldehyde; C=O stretch, cyclobutanone",LibreTexts; OpenStax');
+  });
+
+  it('lists the references behind the assignments, numbered, or nothing without assignments', () => {
+    const references = exportReferences(rows).trim().split('\n');
+    expect(references).toHaveLength(2);
+    expect(references[0]).toMatch(/^1\. Infrared Spectroscopy Absorption Table\. LibreTexts Chemistry\. https:/);
+    expect(references[1]).toMatch(/^2\. John McMurry\. Organic Chemistry\. OpenStax, 2023\. .*CC BY-NC-SA 4\.0\. Access for free at/);
+    expect(exportReferences(rows.filter((row) => !row.assignments.length))).toBe('');
   });
 
   it('quotes CSV cells that need it', () => {

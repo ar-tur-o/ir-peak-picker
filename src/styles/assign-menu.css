@@ -1,5 +1,5 @@
 /* Suggested assignments menu */
-.assign-menu { position: fixed; z-index: 5; width: min(520px, calc(100vw - 32px)); display: flex; flex-direction: column; max-height: min(380px, 60vh); box-shadow: 0 6px 24px rgb(0 0 0 / 0.14); font-size: 13px; overflow: hidden; }
+.assign-menu { position: fixed; z-index: 5; width: min(640px, calc(100vw - 32px)); display: flex; flex-direction: column; max-height: min(380px, 60vh); box-shadow: 0 6px 24px rgb(0 0 0 / 0.14); font-size: 13px; overflow: hidden; }
 .assign-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .assign-scroll { overflow-y: auto; }
 .assign-table { width: 100%; border-collapse: collapse; }
@@ -9,18 +9,24 @@
 .assign-table tbody tr:hover { background: var(--soft); }
 .assign-table tbody tr.chosen { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
 .assign-table td.num { font-family: var(--mono); white-space: nowrap; color: var(--muted); }
-.assign-table td.num span + span { margin-left: 6px; }
-.assign-table td.num .hit { color: var(--ink); font-weight: 600; }
 .assign-table td.off { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
 .assign-table .comment { display: block; color: var(--muted); font-size: 12px; }
 .assign-table .tag { display: block; margin: 2px 0 0; font-family: inherit; font-size: 11px; color: var(--danger); }
+.assign-table td.sources { white-space: nowrap; }
+.assign-table .source { color: var(--muted); }
+.assign-table .source + .source::before { content: ' · '; color: var(--muted); font-weight: 400; }
+.assign-table .source.supports { color: var(--ink); font-weight: 600; }
+.assign-table .rank { display: inline-block; margin-top: 2px; font-size: 11px; }
+.assign-table .rank.main { color: var(--accent); font-weight: 600; }
+.assign-table .rank.make-main { border: 0; background: none; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.assign-table .rank.make-main:hover { color: var(--ink); }
 .assign-empty { margin: 0; padding: 12px; color: var(--muted); }
 .assign-foot { margin: 0; padding: 6px 12px 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .peaks td.assign-cell { padding: 3px 6px 3px 4px; width: 100%; }
 .peaks td.assign-cell .assign-label span { display: block; color: var(--muted); }
+.peaks td.assign-cell .assign-label .more { font-size: 11px; color: var(--accent); }
 .assign-add { min-width: 28px; }
 .assign-label { border: 0; background: none; padding: 0; min-height: 0; font-size: 12px; line-height: 1.3; color: var(--ink); text-align: left; }
-.assign-label:hover { text-decoration: underline; }
-.assign-label:hover { color: var(--ink); }
+.assign-label:hover { text-decoration: underline; color: var(--ink); }
 .assign-foot a { color: inherit; }
 .assign-foot a:hover { color: var(--ink); }

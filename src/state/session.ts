@@ -58,6 +58,11 @@ export function migrateSession(saved: unknown, defaults: Defaults): Session {
     session.axes.x.unit = 'um';
     for (const tick of session.axes.x.ticks) if (typeof tick.value === 'number') tick.value /= 1000;
   }
+  // A peak used to have one assignment, or none.
+  session.points = session.points.map((point) => {
+    const { assignment, ...rest } = point as Peak & { assignment?: string | null };
+    return { ...rest, assignments: Array.isArray(rest.assignments) ? rest.assignments : assignment ? [assignment] : [] };
+  });
   return session;
 }
 

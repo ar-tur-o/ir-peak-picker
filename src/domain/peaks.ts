@@ -2,7 +2,8 @@
 
 import type { AxisModel } from './axis';
 import { baselineAt, classifyIntensity, toAbsorbance, type IntensityThresholds } from './baseline';
-import { assignmentById, assignmentGroup, assignmentLabel } from './assignments';
+import { assignmentById } from './assignment-data';
+import type { Assignment } from './assignments';
 import type { Anchor, IntensityId, Peak, WidthId } from './types';
 
 export interface SortOrder { key: 'x' | 'y'; dir: 'asc' | 'desc' }
@@ -25,10 +26,8 @@ export interface PeakRow {
   width: WidthId | '';
   shoulder: boolean;
   split: boolean;
-  assignment: string | null;
-  assignmentLabel: string;
-  assignmentGroup: string;
-  assignmentCompound: string;
+  /** The peak's assignments, the most likely first (ids not in the catalogue are left out). */
+  assignments: Assignment[];
 }
 
 export interface Calibration { x: AxisModel; y: AxisModel; yUnit: string }
@@ -52,7 +51,7 @@ export function peakRows(
       id: point.id, x: x.toValue(point.u), y: value, baseline: base, strength,
       intensityChoice: point.intensity ?? '', autoIntensity: null, intensity: null,
       width: point.width ?? '', shoulder: !!point.shoulder, split: !!point.split,
-      ...assignmentFields(point.assignment),
+      assignments: point.assignments.map(assignmentById).filter((a): a is Assignment => a !== null),
     };
   });
 
@@ -64,17 +63,6 @@ export function peakRows(
 
   const { key, dir } = sort;
   return list.sort((a, b) => (a[key] - b[key]) * (dir === 'asc' ? 1 : -1));
-}
-
-/** A peak's assignment for the table and exports: its id, full label, and the label in two parts. */
-function assignmentFields(id: string | null | undefined) {
-  const entry = id ? assignmentById(id) : null;
-  return {
-    assignment: entry ? id! : null,
-    assignmentLabel: entry ? assignmentLabel(entry) : '',
-    assignmentGroup: entry ? assignmentGroup(entry) : '',
-    assignmentCompound: entry ? entry.compound : '',
-  };
 }
 
 export interface AnchorRow { id: number; x: number; y: number }

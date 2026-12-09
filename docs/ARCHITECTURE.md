@@ -9,7 +9,8 @@ Each folder under `src/` may import from the ones above it in this list, never f
 | Layer | What it holds | May use |
 |---|---|---|
 | `config` | Constants with one home: `layout.ts` (sizes shared by CSS and code) and `steps.ts` (the table of steps) | nothing |
-| `domain` | Pure calculations on plain data: geometry, axis fitting, baseline and intensity, peak rows, text exports, assignments, units | `config` |
+| `data` | Reference data as JSON: the assignment catalogue and one file per source (`data/assignments/README.md`) | nothing |
+| `domain` | Pure calculations on plain data: geometry, axis fitting, baseline and intensity, peak rows, text exports, assignments, units | `config`, `data` |
 | `media` | Images and files: loading, straightening, picture pyramids, SMILES drawings, the sample spectrum | `domain` |
 | `render` | Konva drawing shared by the canvas and the PNG export (markup nodes, the export's layers) | `domain`, `media` |
 | `state` | The app's state and the only functions that change it | the above |
@@ -68,6 +69,18 @@ Inside, the concerns are split:
 | `theme.ts` | Canvas colors from the CSS theme variables |
 
 **Targeted redraws.** Each scene part draws into its own Konva group inside a Vue `watchEffect`, so the state it reads while drawing is exactly what it watches. Dragging a peak redraws the peaks, not the markup or the baseline; changing a markup color redraws the markup only. The parts are listed once, bottom to top, in `scene/index.ts`, each with the steps it shows in.
+
+## Assignments
+
+The reference data (`src/data/assignments`) has three layers:
+
+1. **Catalogue** (`entries.json`): *what* a band can be assigned to: bond, vibration, compound class, qualifier, and a SMARTS field for later structure checks. No numbers. Ids are stable, since saved peaks refer to them.
+2. **Sources** (one JSON file each): a header (title, licence, URL, date) and rows giving the source's own bands, intensity and shape, each tagged with a catalogue id.
+3. **At load** (`domain/assignment-data.ts`): rows are grouped into one `Citation` per source per entry (`buildCatalogue`).
+
+`suggestAssignments` evaluates every entry against a peak: an entry is suggested if any source's band contains it (most inclusive), and ranked by how many sources agree, then by disagreements with the peak's intensity and width, then by distance and band width. Sources are never ranked against each other; each keeps its own numbers.
+
+A peak stores `assignments: string[]`, catalogue ids with the main one first. Saved work from before (`assignment: string | null`) is migrated in `migrateSession`. Peak rows carry the resolved `Assignment`s; the exports format them (labels, a Sources column, and the References box).
 
 ## Single sources
 

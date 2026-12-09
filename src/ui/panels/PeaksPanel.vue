@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Peaks: the list, sortable, with each peak's descriptors; and an editor for every selected peak at once.
 import { computed, nextTick, ref, watch } from 'vue';
+import { assignmentGroup, assignmentLabel } from '../../domain/assignments';
 import { INTENSITIES, WIDTHS } from '../../domain/baseline';
 import type { PeakRow } from '../../domain/peaks';
 import { formatX, formatY, rows, xUnit, yUnit } from '../../state/derived';
@@ -21,6 +22,9 @@ function setField(id: number, field: Field, value: string | boolean) {
   const point = session.points.find((p) => p.id === id);
   if (point) (point as unknown as Record<Field, unknown>)[field] = value === '' ? null : value;
 }
+
+/** Every assignment of a row, for its tooltip: "C=O stretch, aldehyde; C=O stretch, ester". */
+const assignmentTitle = (row: PeakRow) => row.assignments.map(({ entry }) => assignmentLabel(entry)).join('; ');
 
 const selectValue = (event: Event) => (event.target as HTMLSelectElement).value;
 
@@ -78,7 +82,7 @@ watch(() => ui.selection.at(-1), (id) => nextTick(() => {
           <th class="text" title="Strong, medium or weak. 'auto' is worked out from the baseline.">Intensity</th>
           <th class="text">Width</th>
           <th class="text" title="Shoulder / split (doublet)">Notes</th>
-          <th class="text" title="Suggested from a reference table: double-click a peak, or click here">Assignment</th>
+          <th class="text" title="Suggested from reference tables: double-click a peak, or click here. A peak can have several; the first is the main one.">Assignment</th>
         </tr>
       </thead>
       <tbody>
@@ -103,8 +107,9 @@ watch(() => ui.selection.at(-1), (id) => nextTick(() => {
             <button class="flag" :class="{ on: row.split }" :aria-pressed="row.split" title="Split (doublet)" @click="setField(row.id, 'split', !row.split)">split</button>
           </td>
           <td class="assign-cell" @click.stop>
-            <button v-if="row.assignment" class="assign-label" :title="`${row.assignmentLabel}. Click to change.`" @click="openAssignments(row.id)">
-              {{ row.assignmentGroup }}<span>{{ row.assignmentCompound }}</span>
+            <button v-if="row.assignments.length" class="assign-label" :title="`${assignmentTitle(row)}. Click to change.`" @click="openAssignments(row.id)">
+              {{ assignmentGroup(row.assignments[0].entry) }}<span>{{ row.assignments[0].entry.compound }}</span>
+              <span v-if="row.assignments.length > 1" class="more">+{{ row.assignments.length - 1 }} more</span>
             </button>
             <button v-else class="flag assign-add" title="Suggest an assignment" aria-label="Suggest an assignment" @click="openAssignments(row.id)">+</button>
           </td>

@@ -34,6 +34,14 @@ describe('migrateSettings', () => {
 });
 
 describe('migrateSession', () => {
+  it("turns a peak's single assignment into a list", () => {
+    const point = { id: 1, u: 0.5, v: 0.5, intensity: null, width: null, shoulder: false, split: false };
+    const { points } = migrateSession({ points: [{ ...point, assignment: 'c=o-stretching-aldehyde' }, { ...point, id: 2, assignment: null }, { ...point, id: 3 }] }, defaults);
+    expect(points.map((p) => p.assignments)).toEqual([['c=o-stretching-aldehyde'], [], []]);
+    expect(points[0]).not.toHaveProperty('assignment');
+    expect(migrateSession({ points: [{ ...point, assignments: ['a', 'b'] }] }, defaults).points[0].assignments).toEqual(['a', 'b']);
+  });
+
   it('replaces an unknown step', () => {
     expect(migrateSession({ step: 'calibrate' }, defaults).step).toBe('import');
   });

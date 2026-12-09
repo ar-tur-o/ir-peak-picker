@@ -3,12 +3,15 @@
 // A table is described by columns ({ title, align }) and rows of already-formatted
 // strings, so every format prints exactly what the sidebar shows.
 
+import { assignmentLabel, formatReference, sourcesOf } from './assignments';
 import { descriptorList, INTENSITIES } from './baseline';
 import type { PeakRow } from './peaks';
 import type { Unit } from './units';
 
-export type ColumnKey = 'x' | 'y' | 'baseline' | 'intensity' | 'width' | 'notes' | 'assignment';
-export const COLUMN_KEYS: readonly ColumnKey[] = ['x', 'y', 'baseline', 'intensity', 'width', 'notes', 'assignment'];
+export type ColumnKey = 'x' | 'y' | 'baseline' | 'intensity' | 'width' | 'notes' | 'assignment' | 'sources';
+export const COLUMN_KEYS: readonly ColumnKey[] = ['x', 'y', 'baseline', 'intensity', 'width', 'notes', 'assignment', 'sources'];
+/** Columns left out unless chosen. */
+export const COLUMNS_OFF_BY_DEFAULT: readonly ColumnKey[] = ['sources'];
 
 export interface Column { title: string; align: 'left' | 'right' }
 export type TextFormat = 'csv' | 'md' | 'report';
@@ -27,6 +30,7 @@ export function columnLabels(xUnit: Unit, yUnit: Unit): { key: ColumnKey; label:
   const labels: Record<ColumnKey, string> = {
     x: `${xUnit.quantity} (${xUnit.label})`, y: `${yUnit.quantity} (${yUnit.label})`,
     baseline: 'Baseline', intensity: 'Intensity', width: 'Width', notes: 'Notes', assignment: 'Assignment',
+    sources: 'Assignment sources',
   };
   return COLUMN_KEYS.map((key) => ({ key, label: labels[key] }));
 }
@@ -44,7 +48,8 @@ export function peakTable(rows: readonly PeakRow[], options: TableOptions, ascii
     { key: 'intensity', title: 'Intensity', align: 'left', cell: (row) => INTENSITIES.find((i) => i.id === row.intensity)?.label ?? '' },
     { key: 'width', title: 'Width', align: 'left', cell: (row) => row.width || '' },
     { key: 'notes', title: 'Notes', align: 'left', cell: notes },
-    { key: 'assignment', title: 'Assignment', align: 'left', cell: (row) => row.assignmentLabel },
+    { key: 'assignment', title: 'Assignment', align: 'left', cell: (row) => row.assignments.map(({ entry }) => assignmentLabel(entry)).join('; ') },
+    { key: 'sources', title: 'Sources', align: 'left', cell: (row) => sourcesOf(row.assignments).map((source) => source.short).join('; ') },
   ];
   const columns = all.filter((column) => options.columns[column.key]);
   return { columns, rows: rows.map((row) => columns.map((column) => column.cell(row))) };
@@ -58,6 +63,15 @@ export function exportPeaks(format: TextFormat, rows: readonly PeakRow[], option
   const ascii = format === 'csv';
   const table = peakTable(rows, options, ascii);
   return ascii ? toCSV(table.columns, table.rows) : toMarkdown(table.columns, table.rows);
+}
+
+/**
+ * The sources behind the peaks' assignments, one numbered reference a line, or '' when
+ * no peak has an assignment.
+ */
+export function exportReferences(rows: readonly PeakRow[]): string {
+  const sources = sourcesOf(rows.flatMap((row) => row.assignments));
+  return sources.map((source, i) => `${i + 1}. ${formatReference(source)}`).join('\n') + (sources.length ? '\n' : '');
 }
 
 export function toCSV(columns: readonly Column[], rows: readonly string[][]): string {

@@ -29,7 +29,7 @@ export function addItemAt({ u, v }: UV): { id: number; list: ItemList } | null {
   const id = takeId();
   if (list === 'baseline') session.baseline = [...(session.baseline ?? []), { id, u, v }];
   else if (list === 'markup') session.markup.push({ id, kind: 'text', u, v, ...DEFAULT_TEXT });
-  else session.points.push({ id, u, v, intensity: null, width: null, shoulder: false, split: false });
+  else session.points.push({ id, u, v, intensity: null, width: null, shoulder: false, split: false, assignments: [] });
   select([id]);
   commit(historyFor(list));
   return { id, list };
@@ -89,3 +89,21 @@ export function reshapeMarkup(id: number, fields: Partial<Pick<MarkupItem, 'u' |
 }
 
 export const markupById = (id: number | null) => (id === null ? null : session.markup.find((item) => item.id === id) ?? null);
+
+/** Add an assignment to a peak, after any it has, or take it away if it has it. */
+export function toggleAssignment(peakId: number, entryId: string) {
+  const point = session.points.find((p) => p.id === peakId);
+  if (!point) return;
+  point.assignments = point.assignments.includes(entryId)
+    ? point.assignments.filter((id) => id !== entryId)
+    : [...point.assignments, entryId];
+  commit('peaks');
+}
+
+/** Make one of a peak's assignments its main one: first in the list. */
+export function makeMainAssignment(peakId: number, entryId: string) {
+  const point = session.points.find((p) => p.id === peakId);
+  if (!point?.assignments.includes(entryId)) return;
+  point.assignments = [entryId, ...point.assignments.filter((id) => id !== entryId)];
+  commit('peaks');
+}

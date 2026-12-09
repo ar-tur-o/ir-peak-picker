@@ -24,9 +24,12 @@ export interface CanvasReads {
   models(): { x: AxisFit; y: AxisFit };
   /** The current step's items: peaks, anchors or markup. */
   items(): readonly DeepReadonly<Item>[];
-  /** How much of the canvas's right edge the floating sidebar hides, in CSS pixels. */
-  coveredRight(): number;
+  /** How much of the canvas the floating sidebar hides, in CSS pixels. */
+  covered(): Covered;
 }
+
+/** The part of the canvas a floating card hides: its right edge (wide windows) or its bottom (a sheet, narrow ones). */
+export interface Covered { right: number; bottom: number }
 
 /** Everything the canvas may change. */
 export interface CanvasEdits {

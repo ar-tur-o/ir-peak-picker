@@ -53,7 +53,7 @@ interface PlotCanvas {
 }
 ```
 
-Its contract with the app is `canvas/context.ts`: `CanvasReads` (read-only views of the session, settings, the bits of `ui` it draws, and the current step) and `CanvasEdits` (every change it may make, by name). `ui/workspace.ts` is the one place that wires the two together. The canvas can be read, and tested, without the rest of the app.
+Its contract with the app is `canvas/context.ts`: `CanvasReads` (read-only views of the session, settings, the bits of `ui` it draws, the current step, and how much of the canvas the floating sidebar covers, on the right or as a sheet along the bottom) and `CanvasEdits` (every change it may make, by name). `ui/workspace.ts` is the one place that wires the two together. The canvas can be read, and tested, without the rest of the app.
 
 Inside, the concerns are split:
 

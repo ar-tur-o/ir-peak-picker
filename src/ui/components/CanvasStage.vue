@@ -5,7 +5,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { currentStep } from '../../state/derived';
 import { settings } from '../../state/settings';
 import { ui } from '../../state/ui';
-import { hasCanvas, rulersShown, sidebarDocked, toggleSidebar } from '../composables/layout';
+import { hasCanvas, isNarrow, rulersShown, sidebarDocked, toggleSidebar } from '../composables/layout';
 import { mountCanvas } from '../workspace';
 import AssignMenu from './AssignMenu.vue';
 import CanvasToolbar from './CanvasToolbar.vue';
@@ -34,9 +34,11 @@ onUnmounted(() => unmount?.());
       <ControlsDock v-if="!ui.magnifying" :class="{ 'clear-rulers': rulersShown }" />
     </template>
 
-    <!-- Pinned top right, where the open sidebar's × sits: shows the sidebar again -->
-    <button v-if="!settings.sidebarOpen && !sidebarDocked" class="tool glass show-side" :class="{ 'clear-rulers': rulersShown && hasCanvas }"
-            title="Show the sidebar (Ctrl+\)" aria-label="Show the sidebar" @click="toggleSidebar">
+    <!-- Pinned top right, where the open sidebar's × sits: shows the sidebar again. In narrow windows the sidebar
+         is a sheet along the bottom, so its × is far from here: the button stays and toggles it. -->
+    <button v-if="!sidebarDocked && (isNarrow || !settings.sidebarOpen)" class="tool glass show-side"
+            :class="{ 'clear-rulers': rulersShown && hasCanvas, on: settings.sidebarOpen }" :aria-pressed="isNarrow ? settings.sidebarOpen : undefined"
+            :title="`${settings.sidebarOpen ? 'Hide' : 'Show'} the sidebar (Ctrl+\\)`" :aria-label="`${settings.sidebarOpen ? 'Hide' : 'Show'} the sidebar`" @click="toggleSidebar">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" /><rect x="10" y="3" width="4" height="10" fill="currentColor" /></svg>
     </button>
 

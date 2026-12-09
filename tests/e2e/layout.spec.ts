@@ -68,14 +68,39 @@ test.describe('Layout', () => {
     expect(await app.state('settings.sidebarWidth')).toBe(460);
   });
 
-  test('narrow windows stack the sidebar under the canvas', async ({ app, page }) => {
+  test('narrow windows show the sidebar as a frosted sheet over the bottom of the canvas', async ({ app, page }) => {
     await page.setViewportSize({ width: 700, height: 900 });
     await app.loadCalibratedSample();
     await app.goTo('Peaks');
     const stage = await box(page, '.stage');
     const side = await box(page, 'aside.side');
-    expect(side.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+    // Flush with the sides and the bottom, over the canvas, which runs on underneath it.
+    expect(side.x).toBe(stage.x);
+    expect(side.width).toBe(stage.width);
+    expect(side.y + side.height).toBe(stage.y + stage.height);
+    expect(side.y).toBeGreaterThan(stage.y);
+    const style = await page.locator('aside.side').evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { blur: s.backdropFilter, topLeft: s.borderTopLeftRadius, bottomLeft: s.borderBottomLeftRadius };
+    });
+    expect(style).toEqual({ blur: expect.stringContaining('blur'), topLeft: '8px', bottomLeft: '0px' });
     await expect(page.locator('.controls-card')).toHaveCount(0); // closed by default on narrow screens
+    // The Controls button and the fitted plot keep clear of the sheet.
+    const dock = await box(page, '.controls-dock');
+    expect(dock.y + dock.height).toBeLessThanOrEqual(side.y);
+    const plotBottom = await app.plotToClient(0, 0);
+    expect(plotBottom.y).toBeLessThan(side.y);
+
+    // The sidebar button stays (the sheet's × is far from it) and toggles the sheet.
+    const toggle = page.locator('.show-side');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(page.locator('aside.side')).toHaveCount(0);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    const freed = await box(page, '.controls-dock');
+    expect(stage.y + stage.height - (freed.y + freed.height)).toBe(8);
+    await toggle.click();
+    await expect(page.locator('aside.side')).toBeVisible();
   });
 
   test('the controls default follows the window width as it changes', async ({ app, page }) => {

@@ -159,7 +159,7 @@ class KonvaPlotCanvas {
     const rulers = this.rulersShown();
     const left = pad + (rulers ? LAYOUT.ruler.left : 0);
     const top = pad + (rulers ? LAYOUT.ruler.top : 0) + LAYOUT.toolbarRoom;
-    const room = { width: this.viewWidth() - left - pad, height: this.size.height - top - pad };
+    const room = { width: this.viewWidth() - left - pad, height: this.viewHeight() - top - pad };
     if (room.width <= 0 || room.height <= 0) return; // not laid out yet: the next resize fits it
     this.fitted = true;
     const scale = Math.min(room.width / width, room.height / height);
@@ -213,13 +213,18 @@ class KonvaPlotCanvas {
     if (!this.fitted) this.fit();
   }
 
-  /** Width of the canvas the sidebar doesn't cover (it floats over the right edge). */
+  /** Width of the canvas the sidebar doesn't cover (a card over the right edge, wide windows). */
   private viewWidth() {
-    return Math.max(0, this.size.width - this.read.coveredRight());
+    return Math.max(0, this.size.width - this.read.covered().right);
+  }
+
+  /** Height of the canvas the sidebar doesn't cover (a sheet over the bottom, narrow windows). */
+  private viewHeight() {
+    return Math.max(0, this.size.height - this.read.covered().bottom);
   }
 
   private viewCentre(): XY {
-    return { x: this.viewWidth() / 2, y: this.size.height / 2 };
+    return { x: this.viewWidth() / 2, y: this.viewHeight() / 2 };
   }
 
   private imageSize() {
@@ -443,6 +448,7 @@ class KonvaPlotCanvas {
   }
 
   private onPointerMove(event: PointerEvent) {
+    this.pointer.observe(event);
     const gesture = this.gesture.value;
     if (!gesture) return;
     if (gesture.type === 'pan') {
@@ -635,7 +641,7 @@ class KonvaPlotCanvas {
     const background = this.background.value;
     if (!background) return;
     const onRight = this.camera.toScreen(at).x > this.viewWidth() / 2;
-    this.loupe.show(background.image, at, onRight, this.read.coveredRight());
+    this.loupe.show(background.image, at, onRight, this.read.covered());
   }
 
   private updateCursor() {

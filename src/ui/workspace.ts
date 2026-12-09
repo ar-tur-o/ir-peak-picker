@@ -15,7 +15,7 @@ import {
   closeAssignments, openAssignments, select, setActiveCorner, setActiveTick, setGesture, setMagnifying, setZoom,
   startCropping, stopCropping, toggleSelected, ui,
 } from '../state/ui';
-import { coveredRight, rulersShown } from './composables/layout';
+import { covered, rulersShown } from './composables/layout';
 
 const canvas = shallowRef<PlotCanvas | null>(null);
 
@@ -42,7 +42,7 @@ const reads: CanvasReads = {
   step: () => currentStep.value,
   models: () => models.value,
   items: () => currentItems(),
-  coveredRight: () => coveredRight.value,
+  covered: () => covered.value,
 };
 
 const edits: CanvasEdits = {

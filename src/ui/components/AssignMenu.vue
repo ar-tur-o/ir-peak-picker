@@ -7,7 +7,7 @@ import { formatX, rows, xUnit } from '../../state/derived';
 import { commit } from '../../state/history';
 import { session } from '../../state/session';
 import { closeAssignments, ui } from '../../state/ui';
-import { coveredRight } from '../composables/layout';
+import { covered } from '../composables/layout';
 import { clientPointOf } from '../workspace';
 
 const props = defineProps<{ host: HTMLElement | null }>();
@@ -39,7 +39,7 @@ function place() {
   const element = menu.value;
   if (!element || !props.host || ui.assignFor === null) return;
   const host = props.host.getBoundingClientRect();
-  const area = { left: host.left, top: host.top, bottom: host.bottom, right: host.right - coveredRight.value };
+  const area = { left: host.left, top: host.top, bottom: host.bottom - covered.value.bottom, right: host.right - covered.value.right };
   const point = clientPointOf(ui.assignFor) ?? { x: (area.left + area.right) / 2, y: (area.top + area.bottom) / 2 };
   const { offsetWidth: width, offsetHeight: height } = element;
   const gap = 16;

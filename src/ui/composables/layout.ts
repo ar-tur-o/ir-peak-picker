@@ -2,6 +2,7 @@
 // covers, and which floating controls show. Shared by the whole app (one instance).
 
 import { computed, ref } from 'vue';
+import type { Covered } from '../../canvas/context';
 import { LAYOUT, NARROW_QUERY } from '../../config/layout';
 import { currentStep } from '../../state/derived';
 import { session } from '../../state/session';
@@ -11,15 +12,32 @@ const narrowQuery = matchMedia(NARROW_QUERY);
 const narrow = ref(narrowQuery.matches);
 narrowQuery.addEventListener('change', () => { narrow.value = narrowQuery.matches; });
 
-/** Narrow windows stack the sidebar under the canvas. */
+/** Narrow windows show the sidebar as a sheet along the bottom of the canvas. */
 export const isNarrow = computed(() => narrow.value);
 
-/** Export docks the sidebar beside its preview (nothing there pans); other steps float it over the canvas. */
-export const sidebarDocked = computed(() => currentStep.value.docksSidebar);
+/**
+ * Export docks the sidebar beside its preview (nothing there pans); other steps float it over the canvas.
+ * Narrow windows have no room beside anything, so the sheet floats there on every step.
+ */
+export const sidebarDocked = computed(() => currentStep.value.docksSidebar && !narrow.value);
 
-/** How much of the canvas's right edge the floating sidebar hides, in pixels (none when stacked). */
-export const coveredRight = computed(() => (settings.sidebarOpen && !sidebarDocked.value && !narrow.value
-  ? settings.sidebarWidth + 2 * LAYOUT.floatGap : 0));
+/** The sheet's height as laid out (SideBar measures it), for the part of the canvas it hides. */
+const sheetHeight = ref(0);
+export function setSheetHeight(height: number) {
+  sheetHeight.value = height;
+}
+
+/**
+ * How much of the canvas the floating sidebar hides, in pixels: its right edge (a card, wide windows)
+ * or its bottom (a sheet, narrow windows). The canvas runs on underneath; fitting, the magnifier,
+ * menus and the floating controls keep to the rest.
+ */
+export const covered = computed<Covered>(() => {
+  if (!settings.sidebarOpen || sidebarDocked.value) return { right: 0, bottom: 0 };
+  return narrow.value
+    ? { right: 0, bottom: sheetHeight.value }
+    : { right: settings.sidebarWidth + 2 * LAYOUT.floatGap, bottom: 0 };
+});
 
 /** The canvas is showing: a scan is loaded and the step draws on it. */
 export const hasCanvas = computed(() => !!session.image && currentStep.value.canvas !== 'none');

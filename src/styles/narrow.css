@@ -1,0 +1,14 @@
+/* Narrow windows (LAYOUT.narrowMaxWidth): the canvas on top, the sidebar stacked below it.
+   App.vue sets .narrow from the same query the code uses, so CSS and code always agree. */
+.app.narrow { height: auto; min-height: 100%; }
+.app.narrow .work, .app.narrow .work.docked { grid-template-columns: minmax(0, 1fr); }
+.app.narrow .stage { height: 62vh; --cover-right: 0px !important; }
+.app.narrow .resizer { display: none; }
+/* Stacked: the sidebar is an ordinary section under the canvas, not a floating card */
+.app.narrow .work .side, .app.narrow .work.floating .side { position: relative; inset: auto; width: auto; overflow: visible; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  background: var(--panel); backdrop-filter: none; }
+.app.narrow .side-body { overflow: visible; }
+.app.narrow .peaks th { top: 0; }
+.app.narrow .bar { gap: 8px; }
+.app.narrow .bar h1 { font-size: 15px; }
+.app.narrow .step { padding: 6px 6px; }

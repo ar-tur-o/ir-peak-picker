@@ -1,0 +1,63 @@
+/* The app frame: top bar, work area and everything that floats over the canvas */
+/* Top bar */
+.bar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.bar h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: -0.01em; flex: none; white-space: nowrap; }
+.bar > button { flex: none; }
+/* Tabs stay on one row and scroll sideways when the window is narrow. */
+.steps { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: thin; }
+.step { flex: none; white-space: nowrap; border-color: transparent; background: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.step-num { font-family: var(--mono); font-size: 12px; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid var(--line); }
+.step.current { background: var(--soft); font-weight: 500; }
+.step.current .step-num { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Main area */
+.work { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.work.docked { grid-template-columns: minmax(0, 1fr) 6px var(--side-w, 340px); }
+.resizer { cursor: col-resize; background: var(--line); border-inline: 2px solid var(--panel); touch-action: none; }
+/* Floating: an invisible grab strip on the sidebar's left edge */
+.work.floating .resizer { position: absolute; z-index: 5; top: calc(var(--float-gap) + var(--float-radius)); bottom: calc(var(--float-gap) + var(--float-radius));
+  right: calc(var(--float-gap) + var(--side-w, 340px) - 3px); width: 6px; background: none; border: 0; border-radius: 3px; }
+.work.floating .resizer:hover, body.resizing .work.floating .resizer { background: var(--teal); }
+.resizer:hover, body.resizing .resizer { background: var(--teal); }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing .canvas-host { pointer-events: none; }
+.stage { position: relative; background: var(--bed); min-height: 0; overflow: hidden; --cover-right: 0px; }
+.work.floating.side-open .stage { --cover-right: calc(var(--side-w, 340px) + var(--float-gap) * 2); }  /* the part the sidebar hides */
+.canvas-host { position: absolute; inset: 0; }
+.loupe { position: absolute; z-index: 2; bottom: var(--float-gap); width: var(--loupe-size); height: var(--loupe-size); border: 1px solid var(--ink); border-radius: 4px; background: #fff; pointer-events: none; }
+/* Pinned to the canvas's corners, inside the rulers, so nothing moves with the sidebar:
+   toolbar top left, controls bottom left, the show-sidebar button top right (where the sidebar's × sits). */
+.canvas-tools { position: absolute; z-index: 3; top: var(--float-gap); left: var(--float-gap); display: flex; align-items: center; gap: 2px; padding: 3px; }
+.canvas-tools.clear-rulers { top: calc(var(--ruler-top) + var(--float-gap)); left: calc(var(--ruler-left) + var(--float-gap)); }
+/* The dock spans the canvas's bottom edge: only its card or button takes clicks, never the empty space beside them. */
+.controls-dock { position: absolute; z-index: 3; pointer-events: none; bottom: var(--float-gap); left: var(--float-gap); max-width: calc(100% - var(--cover-right) - var(--float-gap) * 2); }
+.controls-dock > button { pointer-events: auto; }
+.controls-dock.clear-rulers { left: calc(var(--ruler-left) + var(--float-gap)); max-width: calc(100% - var(--cover-right) - var(--ruler-left) - var(--float-gap) * 2); }
+.show-side { position: absolute; z-index: 3; top: calc(var(--float-gap) + 4px); right: calc(var(--float-gap) + 4px); min-height: 34px; min-width: 34px; }
+.show-side.clear-rulers { top: calc(var(--ruler-top) + var(--float-gap) + 4px); }
+/* × in a floating card's top-right corner: closes it, leaving its button in the same corner */
+button.close { position: absolute; z-index: 2; top: 6px; right: 6px; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none;
+  font-size: 20px; line-height: 1; color: var(--muted); display: grid; place-items: center; pointer-events: auto; }
+button.close:hover { background: var(--soft); color: var(--ink); }
+.tool { min-height: 32px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font-size: 16px; line-height: 1; display: inline-grid; place-items: center; }
+.tool:hover:not(:disabled) { background: var(--soft); }
+.zoom-level { font-family: var(--mono); font-size: 12px; min-width: 44px; text-align: center; color: var(--muted); }
+.tool.text { font-size: 13px; padding: 0 10px; white-space: nowrap; }
+.tool.on { background: var(--soft); }
+.tool-gap { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--line); }
+/* One chip style for what the canvas is doing right now: moving, cropping, loading */
+.canvas-chip { position: absolute; z-index: 3; left: calc((100% - var(--cover-right)) / 2); bottom: var(--float-gap); transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; max-width: calc(100% - var(--cover-right) - 24px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+
+/* Controls card: what the canvas responds to in this step. Clicks pass through it. */
+.controls-card { position: relative; padding: 8px 40px 8px 12px; pointer-events: none; }  /* clicks pass through, except on its × */
+.controls-card dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 3px 14px; font-size: 12px; line-height: 1.5; }
+.controls-card .close { top: 4px; right: 4px; width: 26px; height: 26px; font-size: 18px; }
+.controls-card dt { color: var(--muted); }
+.controls-card dd { margin: 0; color: var(--ink); white-space: nowrap; }
+kbd { font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); color: var(--ink); white-space: nowrap; }
+
+.dropzone { position: absolute; inset: var(--float-gap) calc(var(--cover-right) + var(--float-gap)) var(--float-gap) var(--float-gap); display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--muted) 50%, transparent); border-radius: 10px; }
+.dropzone.over { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 8%, transparent); }
+.drop-card { text-align: center; padding: 24px 28px; max-width: 460px; }
+.drop-card p { margin: 10px 0; }
+.drop-title { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }

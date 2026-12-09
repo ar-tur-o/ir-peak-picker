@@ -1,0 +1,29 @@
+/* Markup panel */
+.markup-add { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 12px; }
+.smiles-form { margin-bottom: 12px; }
+.smiles-form label { margin-bottom: 4px; }
+.smiles-row { display: flex; gap: 6px; }
+.smiles-row input { flex: 1; min-width: 0; }
+input:not([type]), textarea { width: 100%; font: inherit; font-size: 15px; color: var(--ink); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+#smiles-new, #markup-smiles { font-family: var(--mono); font-size: 13px; }
+textarea { resize: vertical; }
+.markup-list { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--line); user-select: none; }
+.markup-list li { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.markup-list li:hover { background: var(--soft); }
+.markup-list li.selected { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.markup-list .kind { width: 1.2em; text-align: center; color: var(--muted); }
+.markup-list .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.markup-list .grip { margin-left: auto; color: var(--muted); cursor: grab; padding: 0 2px; }
+.markup-list li.dragging { opacity: 0.45; }
+.markup-list li.drop-before { box-shadow: inset 0 2px var(--accent); }
+.markup-list li.drop-after { box-shadow: inset 0 -2px var(--accent); }
+.background-row input[type="color"] { display: block; width: 56px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.crop-buttons { display: flex; gap: 8px; }
+.label-text { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.swatches { display: flex; gap: 6px; }
+.swatch { width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.export-image { position: relative; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.export-layer { display: block; width: 100%; height: auto; }
+.export-layer:not(:first-child) { position: absolute; inset: 0; height: 100%; }
+.export-layer[hidden] { display: none; }

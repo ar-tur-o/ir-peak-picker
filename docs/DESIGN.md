@@ -13,7 +13,7 @@ How the IR Peak Picker interface is put together, and the rules a new feature fo
 | | |
 |---|---|
 | Colors | White panels (`--panel`), graphite ink (`--ink`), a paper-grey bed under the canvas (`--bed`). Teal (`--teal`) means calibration, focus and links. Orange (`--accent`) means peaks and selection, and nothing else. Warning yellow and danger red appear only in callouts and field errors. |
-| Themes | Light and dark, chosen in Settings → Appearance: Device (the default, follows the system), Light or Dark. Every color is a `light-dark()` variable in `:root`; never hard-code a color in a rule. Colors drawn on the canvas come from the same variables (see `canvas.js`). |
+| Themes | Light and dark, chosen in Settings → Appearance: Device (the default, follows the system), Light or Dark. Every color is a `light-dark()` variable in `:root`; never hard-code a color in a rule. Colors drawn on the canvas come from the same variables (see `src/canvas/theme.ts`). |
 | Type | IBM Plex Sans for text, IBM Plex Mono for every number, unit value and key cap. |
 | Spelling | American English (color, labeled, center), sentence case for titles, labels and buttons. |
 
@@ -22,7 +22,7 @@ How the IR Peak Picker interface is put together, and the rules a new feature fo
 The work area under the header has two layers.
 
 1. **The canvas** fills the whole area. It never resizes because of the sidebar.
-2. **Floating cards** sit on top of it. They all use the frosted-glass style (below), sit `--float-gap` (8px) from the edges and from each other, and have the `--float-radius` (8px) corners.
+2. **Floating cards** sit on top of it. They all use the frosted-glass style (below), sit `--float-gap` (8px) from the edges and from each other, and have the `--float-radius` (8px) corners. These sizes, the rulers' and the magnifier's are set once, in `src/config/layout.ts`, which hands them to the stylesheet as CSS variables; never repeat the number in CSS or code.
 
 | Card | Where | Notes |
 |---|---|---|
@@ -44,9 +44,9 @@ The work area under the header has two layers.
 
 **The magnifier** (loupe) shows while a frame corner or axis tick is dragged. It is centered on the handle being placed (the corner, or where the tick line meets its axis), not on the pointer, and sits in the bottom corner of the uncovered part away from the pointer. While it shows, the controls card and its button are hidden.
 
-**Precision.** Shift always means *slower*, by the same quarter (`PRECISION` in `canvas.js`): dragging and `G` move a quarter as far as the mouse, and Shift+arrow nudges a quarter as far as an arrow. While Shift is held during a drag, the cursor is hidden and locked where the browser allows (Chrome and Firefox show their own "Esc to show your cursor" notice), so it reappears next to the point. Nudges are measured in screen pixels at the current zoom (4 per arrow), so a step is always visible and zooming in makes it finer; a held arrow speeds up 2x after 0.5 s and 4x after 1 s. A run of nudges is one undo step. A new draggable thing gets all of this by moving through `followPointer` and `nudge`.
+**Precision.** Shift always means *slower*, by the same quarter (`PRECISION` in `src/canvas/input/precision.ts`): dragging and `G` move a quarter as far as the mouse, and Shift+arrow nudges a quarter as far as an arrow. While Shift is held during a drag, the cursor is hidden and locked where the browser allows (Chrome and Firefox show their own "Esc to show your cursor" notice), so it reappears next to the point. Nudges are measured in screen pixels at the current zoom (4 per arrow), so a step is always visible and zooming in makes it finer; a held arrow speeds up 2x after 0.5 s and 4x after 1 s. A run of nudges is one undo step. A new draggable thing gets all of this by being a gesture in `src/canvas/input/gestures.ts`: the canvas runs every gesture through the same precision pointer and nudger.
 
-**Narrow screens (760px and under).** The canvas is on top and the sidebar is an ordinary solid section below it. Nothing floats over the canvas except the toolbar, controls card and menus. The controls card starts hidden.
+**Narrow screens (760px and under, `LAYOUT.narrowMaxWidth`).** Styles for them hang off the `.app.narrow` class, set from the same constant, never an `@media` query. The canvas is on top and the sidebar is an ordinary solid section below it. Nothing floats over the canvas except the toolbar, controls card and menus. The controls card starts hidden.
 
 ## Frosted glass
 
@@ -87,7 +87,7 @@ Shared pieces:
 
 ## The controls card
 
-- Its rows come from `CONTROLS[step]` followed by `VIEW_CONTROLS` in `app.js`. A new canvas gesture adds a row there, in the same commit.
+- Its rows come from the step's `controls` in `src/config/steps.ts`, followed by `COMMON_CONTROLS`. A new canvas gesture adds a row there, in the same commit.
 - Each row is an action ("Move") and how ("Drag · [G], then click"). `[Key]` becomes a key cap, `·` separates alternatives, and the modifier is Ctrl or ⌘ depending on the platform.
 - It is shown on steps with a canvas, not on Import or Export. Its ×, the **Controls** button or `?` hides and shows it, and the choice is saved (`settings.showControls`; `null` means on for wide screens).
 

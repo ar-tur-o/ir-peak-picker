@@ -1,0 +1,88 @@
+# Architecture
+
+How the code is organized, and the rules that keep state safe. For how the app looks and reads, see [DESIGN.md](DESIGN.md).
+
+## Layers
+
+Each folder under `src/` may import from the ones above it in this list, never from the ones below.
+
+| Layer | What it holds | May use |
+|---|---|---|
+| `config` | Constants with one home: `layout.ts` (sizes shared by CSS and code) and `steps.ts` (the table of steps) | nothing |
+| `domain` | Pure calculations on plain data: geometry, axis fitting, baseline and intensity, peak rows, text exports, assignments, units | `config` |
+| `media` | Images and files: loading, straightening, picture pyramids, SMILES drawings, the sample spectrum | `domain` |
+| `render` | Konva drawing shared by the canvas and the PNG export (markup nodes, the export's layers) | `domain`, `media` |
+| `state` | The app's state and the only functions that change it | the above |
+| `canvas` | The interactive canvas. It imports **no** state: the app hands it what to read and what it may change | `domain`, `media`, `render`, and `state`'s types |
+| `ui` | Vue components, sidebar panels and composables | everything |
+
+`main.ts` loads saved work, starts the state's watchers, mounts the app, and nothing else.
+
+## State
+
+There are three kinds of state, each with its own module and rules.
+
+**`session`** (`state/session.ts`): the user's work: the scan, frame, axes, peaks, markup. It is saved, it has undo, and everything else is worked out from it. Panels edit its fields directly through `v-model` (a field is its own best interface); structural changes (adding, deleting, moving items) go through the functions in `state/items.ts` so selection and undo stay consistent. `migrateSession` brings work saved by any older version up to date.
+
+**`settings`** (`state/settings.ts`): preferences. Saved, no undo. `migrateSettings` validates every saved value and fills in defaults for options added later.
+
+**`ui`** (`state/ui.ts`): short-lived state: selection, the canvas's current gesture, the open menu, toasts. Never saved. The reactive object is private to its module; everyone else gets `ui`, a `readonly` view, and changes it through named actions (`select`, `setGesture`, `openAssignments`, `toast`, …). A stray write fails instead of silently changing the app.
+
+Everything else is **derived**, not stored: `state/derived.ts` holds the computed values (axis models, peak rows, units, formatting), and `state/scan.ts` the straightened plot image, rebuilt lazily when the frame changes. Nothing keeps a copy of a value that can be worked out.
+
+**Rules that keep state consistent** run as watchers, started once by `main.ts` after saved work is loaded:
+
+- `state/history.ts`: one undo history per kind of change (frame, each axis, baseline, peaks, markup); the current step picks which one Undo uses. While a gesture is under way nothing is recorded; it is committed when `ui.gesture` returns to `idle`, so a drag, a `G` move or a run of nudges is one step. Leaving a step commits what was waiting, so quick step changes never split an undo step.
+- `state/rules.ts`: ends cropping when the selection or step changes; removes a text item left empty when it is deselected.
+- `state/persistence.ts`: saves settings at once and the session after a short pause.
+- `state/navigation.ts`: `goTo` is the only way to change step; it clears what belongs to the old step (`leaveStep`) and sets up the new one.
+
+### The gesture state machine
+
+`ui.gesture` is one of `idle | drag | grab | nudge`, replacing separate flags that could disagree. Inside the canvas, the gesture in progress is a discriminated union (`CanvasGesture` in `canvas/input/gestures.ts`): `pan`, `corner`, `tick`, `items`, `grab`, `box`, `resize`, `crop`. Each variant carries exactly the data it needs (a drag's origins, a box's start), so there is no "current drag target" field to forget to clear. Pointer moves, key presses and the end of the gesture all switch on the one value.
+
+## The canvas
+
+`canvas/plot-canvas.ts` exports `createPlotCanvas(elements, reads, edits)`, which returns a small facade:
+
+```ts
+interface PlotCanvas {
+  show(background); fit(); zoomBy(factor);
+  clientPointOf(id); viewCentrePlot(); toClient(world);
+  destroy();
+}
+```
+
+Its contract with the app is `canvas/context.ts`: `CanvasReads` (read-only views of the session, settings, the bits of `ui` it draws, and the current step) and `CanvasEdits` (every change it may make, by name). `ui/workspace.ts` is the one place that wires the two together. The canvas can be read, and tested, without the rest of the app.
+
+Inside, the concerns are split:
+
+| File | Concern |
+|---|---|
+| `camera.ts` | Zoom and pan: screen ↔ world coordinates |
+| `scene/` | What is drawn: frame, ticks, baseline, points, markup, selection box, rulers. One file per part |
+| `input/gestures.ts` | What a press starts, and how each gesture moves things |
+| `input/precision.ts` | Shift for fine control, the hidden and locked cursor |
+| `input/nudge.ts` | Arrow keys: step size, speed-up when held, settling |
+| `loupe.ts` | The magnifier |
+| `theme.ts` | Canvas colors from the CSS theme variables |
+
+**Targeted redraws.** Each scene part draws into its own Konva group inside a Vue `watchEffect`, so the state it reads while drawing is exactly what it watches. Dragging a peak redraws the peaks, not the markup or the baseline; changing a markup color redraws the markup only. The parts are listed once, bottom to top, in `scene/index.ts`, each with the steps it shows in.
+
+## Single sources
+
+- **Layout sizes** (float gap, corner radius, ruler sizes, the magnifier, the narrow breakpoint, the sidebar's default width): `config/layout.ts`. `applyLayoutVariables` hands them to the stylesheet as CSS variables (`--float-gap`, `--ruler-top`, …); narrow-window styles hang off `.app.narrow`, set from the same constant, so CSS and code can't disagree.
+- **Steps**: `config/steps.ts`. Each step's label, what the canvas shows, which axis or list of items it edits, its undo history, whether it has rulers, what it needs before it can be entered, and its rows in the controls card. Adding a step is one entry there and one panel component.
+
+## The UI
+
+`ui/App.vue` lays out the top bar, the canvas stage and the sidebar. `ui/components/SideBar.vue` picks the current step's panel from `ui/panels/`. Composables in `ui/composables/` hold the UI's logic that isn't markup: layout (sidebar, controls card, narrow windows), keyboard shortcuts, importing, exporting, markup actions, theme.
+
+Each module exports only what others use. In Vue components, state that only the template needs stays in `<script setup>`; a component that must be driven from outside exposes one method (`SettingsDialog`'s `open`) rather than its element.
+
+## Tests
+
+- **Unit** (`tests/unit`, Vitest): the `domain` calculations and the settings and session migrations.
+- **End-to-end** (`tests/e2e`, Playwright): the built app in Chromium, step by step. They block every request off the app's own origin (the app must work offline) and fail on any console error. They read state through `window.irPeakPicker` and change it only for set-up that would take many steps through the UI.
+
+`npm run check` runs typecheck, lint and unit tests; `npm run test:e2e` runs the end-to-end tests against `npm run build`'s output. CI runs both.

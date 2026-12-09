@@ -1,0 +1,44 @@
+{
+  "name": "ir-peak-picker",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Pick peaks off a scanned IR spectrum: straighten it, calibrate its axes, and export the peak list.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "d3-array": "^3.2.4",
+    "d3-scale": "^4.0.2",
+    "konva": "9.3.6",
+    "localforage": "^1.10.0",
+    "smiles-drawer": "2.1.7",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/d3-array": "^3.2.1",
+    "@types/d3-scale": "^4.0.8",
+    "@types/node": "^22.10.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "eslint": "^10.1.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "jsdom": "^31.0.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}

@@ -52,37 +52,43 @@ The canvas fills the window; the sidebar, toolbar, controls card and menus float
 
 ## Running it
 
-It is a static site with no build step. ES modules need to be served over HTTP, so open it through a local server rather than as a file:
+The app is built with [Vite](https://vite.dev) and written in TypeScript. It needs Node.js 22 or later.
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev        # a development server with hot reload
+npm run build      # typecheck, then build the static site into dist/
+npm run preview    # serve dist/ at http://localhost:4173
 ```
 
-Then open http://localhost:8000. Libraries load from the jsDelivr CDN, so an internet connection is needed.
+The built site in `dist/` is self-contained: every library and font is bundled, so it works offline and from any static host (paths are relative).
+
+### Checks
+
+```bash
+npm run check      # typecheck, lint and unit tests
+npm run test:e2e   # end-to-end tests in Chromium, against the production build (build first)
+```
+
+The unit tests (Vitest, `tests/unit`) cover the calculations: geometry, axis fitting, baseline and intensity, peak rows, the text exports, assignments, and loading settings and work saved by older versions. The end-to-end tests (Playwright, `tests/e2e`) drive the real app through each step: framing, calibration, peaks, markup, export, layout, keyboard and undo. GitHub Actions runs all of them on every push and pull request.
 
 ## Code layout
 
-| File | Purpose |
-|---|---|
-| `index.html` | Page layout; also the Vue template |
-| `css/app.css` | Styles |
-| `docs/DESIGN.md` | Design guide: layout, panels, buttons, wording |
-| `js/app.js` | App logic: steps, sidebar, selection, export, keyboard |
-| `js/store.js` | Shared state, settings, saving to the browser |
-| `js/geometry.js` | Perspective correction and image straightening |
-| `js/axis.js` | Axis fitting (linear, log, piecewise) |
-| `js/baseline.js` | Baseline interpolation and intensity rating |
-| `js/canvas.js` | Drawing and mouse interaction (Konva) |
-| `js/rulers.js` | Rulers and guides |
-| `js/history.js` | Undo/redo |
-| `js/export.js` | CSV, Markdown and report output |
-| `js/export-image.js` | PNG image of the plot with peaks, baseline and markup |
-| `js/markup.js` | Markup items: text, pictures, SMILES structures |
-| `js/pyramid.js` | Downscaled copies of big pictures, so zoomed-out views draw fewer pixels |
-| `js/assignments.js` | IR absorption reference table and assignment suggestions (CC BY-NC-SA 4.0, see below) |
-| `js/sample.js` | Generates the sample spectrum |
+How the code is organized, and the rules for state, are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 
-Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [math.js](https://mathjs.org), [d3](https://d3js.org), [localForage](https://localforage.github.io/localForage/), [SmilesDrawer](https://github.com/reymond-group/smilesDrawer) (MIT).
+| Folder | Purpose |
+|---|---|
+| `src/config` | Layout constants and the table of steps: one place for each |
+| `src/domain` | Pure calculations: geometry, axes, baseline, peaks, exports, assignments. No DOM, no Vue |
+| `src/media` | Images and files: loading, straightening, picture pyramids, SMILES drawings, the sample |
+| `src/render` | Konva drawing shared by the canvas and the PNG export |
+| `src/state` | The app's state and the only functions that change it: session, settings, UI, undo, saving |
+| `src/canvas` | The interactive canvas: camera, scene, input gestures, rulers, magnifier |
+| `src/ui` | Vue components, sidebar panels and composables |
+| `src/styles` | The stylesheet, split by area |
+| `docs/DESIGN.md` | Design guide: layout, panels, buttons, wording |
+
+Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [d3-array and d3-scale](https://d3js.org), [localForage](https://localforage.github.io/localForage/), [SmilesDrawer](https://github.com/reymond-group/smilesDrawer) (MIT), and the [IBM Plex](https://github.com/IBM/plex) fonts (OFL), bundled through Fontsource.
 
 ## Limitations
 
@@ -95,6 +101,6 @@ Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [math.js](h
 
 ## License
 
-[MIT](LICENSE), except `js/assignments.js`.
+[MIT](LICENSE), except `src/domain/assignments.ts`.
 
-`js/assignments.js` contains a table adapted from the [Infrared Spectroscopy Absorption Table](https://chem.libretexts.org/Ancillary_Materials/Reference/Reference_Tables/Spectroscopic_Reference_Tables/Infrared_Spectroscopy_Absorption_Table) (LibreTexts), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That file is under the same license: it may not be used commercially, and adaptations of it must be shared under CC BY-NC-SA 4.0. The changes made are listed at the top of the file. To use the rest of the app commercially, remove or replace that file.
+`src/domain/assignments.ts` contains a table adapted from the [Infrared Spectroscopy Absorption Table](https://chem.libretexts.org/Ancillary_Materials/Reference/Reference_Tables/Spectroscopic_Reference_Tables/Infrared_Spectroscopy_Absorption_Table) (LibreTexts), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That file is under the same license: it may not be used commercially, and adaptations of it must be shared under CC BY-NC-SA 4.0. The changes made are listed at the top of the file. To use the rest of the app commercially, remove or replace that file.

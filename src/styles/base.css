@@ -1,0 +1,55 @@
+/* VOICE   work tool: quiet, precise, no decoration
+   IDEA    a lab bench: the scan lies on a neutral paper-grey bed, instruments sit beside it
+   PICTURE the spectrum itself, as large as the window allows, with handles, ticks and peaks
+   COLOR   white panels, graphite ink, teal for calibration, one orange for peaks and selection
+   TYPE    IBM Plex Sans for text, IBM Plex Mono for every number
+   LAYOUT  laptop: the canvas fills the work area; sidebar, toolbar, controls and menus float over it as frosted cards.
+           Export docks the sidebar beside its preview instead. Under 760px: canvas on top, sidebar below.
+           See docs/DESIGN.md */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #15181b);
+  --bed: light-dark(#e9e7e1, #0e1012);
+  --panel: light-dark(#ffffff, #1b1f23);
+  --ink: light-dark(#16181d, #e6e8eb);
+  --muted: light-dark(#5d6470, #9aa3ad);
+  --line: light-dark(#dcdfe3, #2d3339);
+  --soft: light-dark(#f3f4f6, #22272c);
+  --teal: light-dark(#0b7285, #3bc9db);
+  --accent: #e8590c;
+  --accent-soft: light-dark(#fff0e6, #3a2214);
+  --warn-soft: light-dark(#fff8db, #3a3214);
+  --warn-line: light-dark(#f0c419, #b08900);
+  --danger: light-dark(#c92a2a, #ff8787);
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+/* The Theme setting. !important because the artifact viewer sets an inline color-scheme on <html> to match its own theme. */
+:root[data-theme=light] { color-scheme: light !important; }
+:root[data-theme=dark] { color-scheme: dark !important; }
+
+* { box-sizing: border-box; min-width: 0; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip; }
+
+/* Frosted glass: every card that floats over the canvas (sidebar, toolbar, controls, menus, drop card) */
+.glass { background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid var(--line); border-radius: var(--float-radius); box-shadow: 0 2px 12px rgb(0 0 0 / 0.08); }
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 8px 14px; min-height: 36px; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 500; }
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 85%, var(--bg)); }
+button.ghost { background: transparent; }
+/* A button that stays on while its mode is active (e.g. Crop) */
+button.toggle.on { background: var(--accent-soft); border-color: var(--accent); }
+button.small { padding: 4px 10px; min-height: 30px; font-size: 13px; }
+button.block { width: 100%; margin-top: 8px; }
+button.link { border: 0; background: none; padding: 0; min-height: 0; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+input[type=number], select { width: 100%; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+input[type=number] { font-family: var(--mono); }
+
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }

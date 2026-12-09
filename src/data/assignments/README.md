@@ -15,7 +15,17 @@ of them must be shared under the same licence.
 - **`entries.json`** — the catalogue: *what* a band can be assigned to, with no
   numbers. One entry per identity (bond, vibration, compound class, and a qualifier
   such as "free" or "dimer"). Ids are stable: saved peaks refer to them, so an id is
-  never renamed or removed.
+  never renamed or removed. Each entry also has:
+  - `parent`: the general entry this is one kind of ("aliphatic ketone" →
+    "carbonyl compound"), or null. A source that only describes the parent is
+    cited for the child as general.
+  - `artifact`: true for bands that come from the measurement, not the sample
+    (atmospheric CO₂). The structure check never expects them and never flags them.
+  - `smarts`: SMARTS patterns that find the group in a structure, or null when it
+    can't be told from a structure alone. Each pattern **starts with the two atoms of
+    the vibrating bond**, writes atoms that may be aromatic by atomic number
+    (`[#6]`, `[#7]`), and gives cis/trans with `/` and `\`. Test a new pattern by
+    adding molecules to `tests/unit/chemistry.test.ts`.
 - **One file per source** (`libretexts.json`, `openstax.json`): a `source` header
   (title, authors, publisher, URL, licence, date retrieved, attribution, what was
   changed) and `rows`, one per row of the source's table, each tagged with the

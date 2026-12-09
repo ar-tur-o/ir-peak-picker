@@ -5,7 +5,12 @@
     "vibration": "stretching",
     "compound": "alcohol",
     "qualifier": "free",
-    "smarts": null
+    "parent": "o-h-stretching-alcohol",
+    "artifact": false,
+    "smarts": [
+      "[OX2H1][CX4]",
+      "[OX2H1]c"
+    ]
   },
   {
     "id": "o-h-stretching-alcohol-intermolecular-bonded",
@@ -13,7 +18,12 @@
     "vibration": "stretching",
     "compound": "alcohol",
     "qualifier": "intermolecular bonded",
-    "smarts": null
+    "parent": "o-h-stretching-alcohol",
+    "artifact": false,
+    "smarts": [
+      "[OX2H1][CX4]",
+      "[OX2H1]c"
+    ]
   },
   {
     "id": "n-h-stretching-primary-amine",
@@ -21,7 +31,11 @@
     "vibration": "stretching",
     "compound": "primary amine",
     "qualifier": null,
-    "smarts": null
+    "parent": "n-h-stretching-amine",
+    "artifact": false,
+    "smarts": [
+      "[NX3H2;!$([#7][#6]=[O,S,#7])][#6]"
+    ]
   },
   {
     "id": "n-h-stretching-aliphatic-primary-amine",
@@ -29,7 +43,11 @@
     "vibration": "stretching",
     "compound": "aliphatic primary amine",
     "qualifier": null,
-    "smarts": null
+    "parent": "n-h-stretching-amine",
+    "artifact": false,
+    "smarts": [
+      "[NX3H2;!$([#7][#6]=[O,S,#7])][CX4]"
+    ]
   },
   {
     "id": "n-h-stretching-secondary-amine",
@@ -37,7 +55,11 @@
     "vibration": "stretching",
     "compound": "secondary amine",
     "qualifier": null,
-    "smarts": null
+    "parent": "n-h-stretching-amine",
+    "artifact": false,
+    "smarts": [
+      "[NX3H1;!$([#7][#6]=[O,S,#7]);!$([#7]S(=O)=O)]([#6])[#6]"
+    ]
   },
   {
     "id": "o-h-stretching-carboxylic-acid-usually-centered-on-3000-cm",
@@ -45,7 +67,11 @@
     "vibration": "stretching",
     "compound": "carboxylic acid",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[OX2H1][#6X3]=[OX1]"
+    ]
   },
   {
     "id": "o-h-stretching-alcohol-intramolecular-bonded",
@@ -53,7 +79,12 @@
     "vibration": "stretching",
     "compound": "alcohol",
     "qualifier": "intramolecular bonded",
-    "smarts": null
+    "parent": "o-h-stretching-alcohol",
+    "artifact": false,
+    "smarts": [
+      "[OX2H1][CX4]",
+      "[OX2H1]c"
+    ]
   },
   {
     "id": "n-h-stretching-amine-salt",
@@ -61,7 +92,11 @@
     "vibration": "stretching",
     "compound": "amine salt",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX4+;H1,H2,H3]"
+    ]
   },
   {
     "id": "c-h-stretching-alkyne",
@@ -69,7 +104,11 @@
     "vibration": "stretching",
     "compound": "alkyne",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX2H1]#[CX2]"
+    ]
   },
   {
     "id": "c-h-stretching-alkene",
@@ -77,7 +116,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3;H1,H2]=[CX3]"
+    ]
   },
   {
     "id": "c-h-stretching-alkane",
@@ -85,7 +128,11 @@
     "vibration": "stretching",
     "compound": "alkane",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX4;!H0]"
+    ]
   },
   {
     "id": "c-h-stretching-aldehyde-doublet",
@@ -93,7 +140,12 @@
     "vibration": "stretching",
     "compound": "aldehyde",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[OX1])[#6]",
+      "[CX3H2]=[OX1]"
+    ]
   },
   {
     "id": "s-h-stretching-thiol",
@@ -101,7 +153,11 @@
     "vibration": "stretching",
     "compound": "thiol",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX2H1][#6]"
+    ]
   },
   {
     "id": "o=c=o-stretching-carbon-dioxide",
@@ -109,7 +165,11 @@
     "vibration": "stretching",
     "compound": "carbon dioxide",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": true,
+    "smarts": [
+      "[OX1]=[CX2]=[OX1]"
+    ]
   },
   {
     "id": "n=c=o-stretching-isocyanate",
@@ -117,7 +177,11 @@
     "vibration": "stretching",
     "compound": "isocyanate",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX2]=[CX2]=[OX1]"
+    ]
   },
   {
     "id": "c≡n-stretching-nitrile",
@@ -125,7 +189,11 @@
     "vibration": "stretching",
     "compound": "nitrile",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX2;!$(C[SX2])]#[NX1]"
+    ]
   },
   {
     "id": "c≡c-stretching-alkyne-disubstituted",
@@ -133,7 +201,11 @@
     "vibration": "stretching",
     "compound": "alkyne",
     "qualifier": "disubstituted",
-    "smarts": null
+    "parent": "c≡c-stretching-alkyne",
+    "artifact": false,
+    "smarts": [
+      "[CX2](#[CX2][#6])[#6]"
+    ]
   },
   {
     "id": "s-c≡n-stretching-thiocyanate",
@@ -141,7 +213,11 @@
     "vibration": "stretching",
     "compound": "thiocyanate",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX2][CX2]#[NX1]"
+    ]
   },
   {
     "id": "n=n=n-stretching-azide",
@@ -149,7 +225,12 @@
     "vibration": "stretching",
     "compound": "azide",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX2]=[NX2+]=[NX1-]",
+      "[NX2-][NX2+]#[NX1]"
+    ]
   },
   {
     "id": "c=c=o-stretching-ketene",
@@ -157,7 +238,11 @@
     "vibration": "stretching",
     "compound": "ketene",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]=[CX2]=[OX1]"
+    ]
   },
   {
     "id": "n=c=n-stretching-carbodiimide",
@@ -165,7 +250,11 @@
     "vibration": "stretching",
     "compound": "carbodiimide",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX2]=[CX2]=[NX2]"
+    ]
   },
   {
     "id": "c≡c-stretching-alkyne-monosubstituted",
@@ -173,7 +262,11 @@
     "vibration": "stretching",
     "compound": "alkyne",
     "qualifier": "monosubstituted",
-    "smarts": null
+    "parent": "c≡c-stretching-alkyne",
+    "artifact": false,
+    "smarts": [
+      "[CX2]#[CX2H1]"
+    ]
   },
   {
     "id": "n=c=s-stretching-isothiocyanate",
@@ -181,7 +274,11 @@
     "vibration": "stretching",
     "compound": "isothiocyanate",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX2]=[CX2]=[SX1]"
+    ]
   },
   {
     "id": "c=c=c-stretching-allene",
@@ -189,7 +286,11 @@
     "vibration": "stretching",
     "compound": "allene",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]=[CX2]=[CX3]"
+    ]
   },
   {
     "id": "c=c=n-stretching-ketenimine",
@@ -197,7 +298,11 @@
     "vibration": "stretching",
     "compound": "ketenimine",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]=[CX2]=[NX2]"
+    ]
   },
   {
     "id": "c-h-bending-aromatic-compound-overtone",
@@ -205,7 +310,14 @@
     "vibration": "bending",
     "compound": "aromatic compound",
     "qualifier": "overtone",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH]1ccccc1",
+      "[cH]1ccncc1",
+      "[cH]1cnccc1",
+      "[cH]1ncccc1"
+    ]
   },
   {
     "id": "c=o-stretching-anhydride",
@@ -213,7 +325,12 @@
     "vibration": "stretching",
     "compound": "anhydride",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([CX4,#1])[OX2][CX3]=[OX1]",
+      "[CX3H1](=[OX1])[OX2][CX3]=[OX1]"
+    ]
   },
   {
     "id": "c=o-stretching-acid-halide",
@@ -221,7 +338,11 @@
     "vibration": "stretching",
     "compound": "acid halide",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([CX4])[F,Cl,Br,I]"
+    ]
   },
   {
     "id": "c=o-stretching-conjugated-acid-halide",
@@ -229,7 +350,11 @@
     "vibration": "stretching",
     "compound": "conjugated acid halide",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([$([#6X3]=[#6X3]),$(c)])[F,Cl,Br,I]"
+    ]
   },
   {
     "id": "c=o-stretching-conjugated-anhydride",
@@ -237,7 +362,11 @@
     "vibration": "stretching",
     "compound": "conjugated anhydride",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([$([#6X3]=[#6X3]),$(c)])[OX2][CX3]=[OX1]"
+    ]
   },
   {
     "id": "c=o-stretching-vinyl-phenyl-ester",
@@ -245,7 +374,12 @@
     "vibration": "stretching",
     "compound": "vinyl / phenyl ester",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([#6])[OX2][$([#6X3]=[#6X3]),$(c)]",
+      "[CX3H1](=[OX1])[OX2][$([#6X3]=[#6X3]),$(c)]"
+    ]
   },
   {
     "id": "c=o-stretching-carboxylic-acid-monomer",
@@ -253,7 +387,11 @@
     "vibration": "stretching",
     "compound": "carboxylic acid",
     "qualifier": "monomer",
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[#6X3](=[OX1])[OX2H1]"
+    ]
   },
   {
     "id": "c=o-stretching-esters-6-membered-lactone",
@@ -261,7 +399,11 @@
     "vibration": "stretching",
     "compound": "esters",
     "qualifier": "or 6-membered lactone",
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([CX4])[OX2][CX4]"
+    ]
   },
   {
     "id": "c=o-stretching-δ-lactone-γ-1770",
@@ -269,7 +411,11 @@
     "vibration": "stretching",
     "compound": "δ-lactone",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3;r6](=[OX1])[OX2;r6][#6;r6]"
+    ]
   },
   {
     "id": "c=o-stretching-cyclopentanone",
@@ -277,7 +423,11 @@
     "vibration": "stretching",
     "compound": "cyclopentanone",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3;r5](=[OX1])1[CX4][CX4][CX4][CX4]1"
+    ]
   },
   {
     "id": "c=o-stretching-aldehyde",
@@ -285,7 +435,12 @@
     "vibration": "stretching",
     "compound": "aldehyde",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[OX1])[CX4]",
+      "[CX3H2]=[OX1]"
+    ]
   },
   {
     "id": "c=o-stretching-α-β-unsaturated-ester-or-formates",
@@ -293,7 +448,12 @@
     "vibration": "stretching",
     "compound": "α,β-unsaturated ester",
     "qualifier": "or formates",
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([CX3]=[CX3])[OX2][#6]",
+      "[CX3H1](=[OX1])[OX2][#6]"
+    ]
   },
   {
     "id": "c=o-stretching-aliphatic-ketone-or-cyclohexanone-or-cyclopentenone",
@@ -301,7 +461,12 @@
     "vibration": "stretching",
     "compound": "aliphatic ketone",
     "qualifier": "or cyclohexanone or cyclopentenone",
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3;!r4;!r5](=[OX1])([CX4])[CX4]",
+      "[CX3;r5](=[OX1])1[CX4][CX4][CX3]=[CX3]1"
+    ]
   },
   {
     "id": "c=o-stretching-carboxylic-acid-dimer",
@@ -309,7 +474,12 @@
     "vibration": "stretching",
     "compound": "carboxylic acid",
     "qualifier": "dimer",
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([CX4])[OX2H1]",
+      "[CX3H1](=[OX1])[OX2H1]"
+    ]
   },
   {
     "id": "c=o-stretching-conjugated-acid-dimer",
@@ -317,7 +487,11 @@
     "vibration": "stretching",
     "compound": "conjugated acid",
     "qualifier": "dimer",
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([$([#6X3]=[#6X3]),$(c)])[OX2H1]"
+    ]
   },
   {
     "id": "c=o-stretching-conjugated-aldehyde",
@@ -325,7 +499,11 @@
     "vibration": "stretching",
     "compound": "conjugated aldehyde",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[OX1])[$([#6X3]=[#6X3]),$(c)]"
+    ]
   },
   {
     "id": "c=o-stretching-primary-amide-free-associated-1650",
@@ -333,7 +511,11 @@
     "vibration": "stretching",
     "compound": "primary amide",
     "qualifier": "free",
-    "smarts": null
+    "parent": "c=o-stretching-amide",
+    "artifact": false,
+    "smarts": [
+      "[#6X3](=[OX1])[NX3H2]"
+    ]
   },
   {
     "id": "c=n-stretching-imine-oxime",
@@ -341,7 +523,11 @@
     "vibration": "stretching",
     "compound": "imine / oxime",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]=[NX2]"
+    ]
   },
   {
     "id": "c=o-stretching-conjugated-ketone",
@@ -349,7 +535,11 @@
     "vibration": "stretching",
     "compound": "conjugated ketone",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])([#6])[$([#6X3]=[#6X3]),$(c)]"
+    ]
   },
   {
     "id": "c=o-stretching-secondary-amide-free-associated-1640",
@@ -357,7 +547,11 @@
     "vibration": "stretching",
     "compound": "secondary amide",
     "qualifier": "free",
-    "smarts": null
+    "parent": "c=o-stretching-amide",
+    "artifact": false,
+    "smarts": [
+      "[#6X3](=[OX1])[#7X3H1][#6]"
+    ]
   },
   {
     "id": "c=o-stretching-tertiary-amide-free-associated-1630",
@@ -365,7 +559,11 @@
     "vibration": "stretching",
     "compound": "tertiary amide",
     "qualifier": "free",
-    "smarts": null
+    "parent": "c=o-stretching-amide",
+    "artifact": false,
+    "smarts": [
+      "[#6X3](=[OX1])[#7X3H0]([#6])[#6]"
+    ]
   },
   {
     "id": "c=o-stretching-δ-lactam-γ-1750-1700-β-1760-1730",
@@ -373,7 +571,11 @@
     "vibration": "stretching",
     "compound": "δ-lactam",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-amide",
+    "artifact": false,
+    "smarts": [
+      "[#6X3;r6](=[OX1])[#7;r6]"
+    ]
   },
   {
     "id": "c=c-stretching-alkene-disubstituted-trans",
@@ -381,7 +583,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": "disubstituted (trans)",
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3H1;!r3;!r4;!r5;!r6;!r7](=[CX3H1]\\[#6])/[#6]"
+    ]
   },
   {
     "id": "c=c-stretching-alkene-trisubstituted",
@@ -389,7 +595,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": "trisubstituted",
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[CX3H0]([#6])[#6])[#6]"
+    ]
   },
   {
     "id": "c=c-stretching-alkene-tetrasubstituted",
@@ -397,7 +607,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": "tetrasubstituted",
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3H0](=[CX3H0]([#6])[#6])([#6])[#6]"
+    ]
   },
   {
     "id": "c=c-stretching-alkene-disubstituted-cis",
@@ -405,7 +619,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": "disubstituted (cis)",
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[CX3H1]/[#6])/[#6]"
+    ]
   },
   {
     "id": "c=c-stretching-alkene-vinylidene",
@@ -413,7 +631,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": "vinylidene",
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3H0](=[CX3H2])([#6])[#6]"
+    ]
   },
   {
     "id": "c=c-stretching-conjugated-alkene",
@@ -421,7 +643,11 @@
     "vibration": "stretching",
     "compound": "conjugated alkene",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3]=[CX3][$([#6X3]=[#6X3]),$(c)]"
+    ]
   },
   {
     "id": "n-h-bending-amine",
@@ -429,7 +655,11 @@
     "vibration": "bending",
     "compound": "amine",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX3;H1,H2;!$([#7][#6]=[O,S,#7]);!$([#7]S(=O)=O)][#6]"
+    ]
   },
   {
     "id": "c=c-stretching-cyclic-alkene",
@@ -437,7 +667,11 @@
     "vibration": "stretching",
     "compound": "cyclic alkene",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3;R]=[CX3;R]"
+    ]
   },
   {
     "id": "c=c-stretching-alkene-monosubstituted",
@@ -445,7 +679,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": "monosubstituted",
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[CX3H2])[#6]"
+    ]
   },
   {
     "id": "c=c-stretching-α-β-unsaturated-ketone",
@@ -453,7 +691,11 @@
     "vibration": "stretching",
     "compound": "α,β-unsaturated ketone",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=c-stretching-alkene",
+    "artifact": false,
+    "smarts": [
+      "[CX3]=[CX3][CX3](=[OX1])[#6]"
+    ]
   },
   {
     "id": "n-o-stretching-nitro-compound",
@@ -461,7 +703,12 @@
     "vibration": "stretching",
     "compound": "nitro compound",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX3+]([OX1-])=[OX1]",
+      "[NX3](=[OX1])=[OX1]"
+    ]
   },
   {
     "id": "c-h-bending-alkane-methylene-group",
@@ -469,7 +716,11 @@
     "vibration": "bending",
     "compound": "alkane",
     "qualifier": "methylene group",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CH2X4]"
+    ]
   },
   {
     "id": "c-h-bending-alkane-methyl-group",
@@ -477,7 +728,11 @@
     "vibration": "bending",
     "compound": "alkane",
     "qualifier": "methyl group",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CH3X4]"
+    ]
   },
   {
     "id": "c-h-bending-aldehyde",
@@ -485,7 +740,12 @@
     "vibration": "bending",
     "compound": "aldehyde",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[OX1])[#6]",
+      "[CX3H2]=[OX1]"
+    ]
   },
   {
     "id": "c-h-bending-alkane-gem-dimethyl",
@@ -493,7 +753,11 @@
     "vibration": "bending",
     "compound": "alkane",
     "qualifier": "gem dimethyl",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX4]([CH3])[CH3]"
+    ]
   },
   {
     "id": "o-h-bending-carboxylic-acid",
@@ -501,7 +765,11 @@
     "vibration": "bending",
     "compound": "carboxylic acid",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[OX2H1][#6X3]=[OX1]"
+    ]
   },
   {
     "id": "o-h-bending-alcohol",
@@ -509,7 +777,11 @@
     "vibration": "bending",
     "compound": "alcohol",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[OX2H1][CX4]"
+    ]
   },
   {
     "id": "s=o-stretching-sulfate",
@@ -517,7 +789,11 @@
     "vibration": "stretching",
     "compound": "sulfate",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX4](=[OX1])(=[OX1])([OX2])[OX2]"
+    ]
   },
   {
     "id": "s=o-stretching-sulfonyl-chloride",
@@ -525,7 +801,11 @@
     "vibration": "stretching",
     "compound": "sulfonyl chloride",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX4](=[OX1])(=[OX1])([#6])Cl"
+    ]
   },
   {
     "id": "c-f-stretching-fluoro-compound",
@@ -533,7 +813,11 @@
     "vibration": "stretching",
     "compound": "fluoro compound",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[#6]F"
+    ]
   },
   {
     "id": "o-h-bending-phenol",
@@ -541,7 +825,11 @@
     "vibration": "bending",
     "compound": "phenol",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[OX2H1]c"
+    ]
   },
   {
     "id": "s=o-stretching-sulfonate",
@@ -549,7 +837,12 @@
     "vibration": "stretching",
     "compound": "sulfonate",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX4](=[OX1])(=[OX1])([#6])[OX2][#6]",
+      "[SX4](=[OX1])(=[OX1])([#6])[OX1-]"
+    ]
   },
   {
     "id": "s=o-stretching-sulfonamide",
@@ -557,7 +850,11 @@
     "vibration": "stretching",
     "compound": "sulfonamide",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX4](=[OX1])(=[OX1])([#6])[NX3]"
+    ]
   },
   {
     "id": "s=o-stretching-sulfonic-acid-anhydrous-hydrate-1230-1120",
@@ -565,7 +862,11 @@
     "vibration": "stretching",
     "compound": "sulfonic acid",
     "qualifier": "anhydrous",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX4](=[OX1])(=[OX1])([#6])[OX2H1]"
+    ]
   },
   {
     "id": "s=o-stretching-sulfone",
@@ -573,7 +874,11 @@
     "vibration": "stretching",
     "compound": "sulfone",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX4](=[OX1])(=[OX1])([#6])[#6]"
+    ]
   },
   {
     "id": "c-n-stretching-aromatic-amine",
@@ -581,7 +886,11 @@
     "vibration": "stretching",
     "compound": "aromatic amine",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "c[NX3+0;!$([#7][#6]=[O,S,#7]);!$([#7][S](=O)=O)]"
+    ]
   },
   {
     "id": "c-o-stretching-aromatic-ester",
@@ -589,7 +898,11 @@
     "vibration": "stretching",
     "compound": "aromatic ester",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]([OX2][#6])(=[OX1])c"
+    ]
   },
   {
     "id": "c-o-stretching-alkyl-aryl-ether",
@@ -597,7 +910,11 @@
     "vibration": "stretching",
     "compound": "alkyl aryl ether",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "c[OX2][CX4]"
+    ]
   },
   {
     "id": "c-n-stretching-amine",
@@ -605,7 +922,11 @@
     "vibration": "stretching",
     "compound": "amine",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX4][NX3+0;!$([#7][#6]=[O,S,#7]);!$([#7][S](=O)=O)]"
+    ]
   },
   {
     "id": "c-o-stretching-vinyl-ether",
@@ -613,7 +934,11 @@
     "vibration": "stretching",
     "compound": "vinyl ether",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]([OX2][CX4,c])=[CX3]"
+    ]
   },
   {
     "id": "c-o-stretching-ester",
@@ -621,7 +946,12 @@
     "vibration": "stretching",
     "compound": "ester",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]([OX2][#6;!$([#6]=[OX1])])(=[OX1])[#6]",
+      "[CX3H1]([OX2][#6;!$([#6]=[OX1])])=[OX1]"
+    ]
   },
   {
     "id": "c-o-stretching-tertiary-alcohol",
@@ -629,7 +959,11 @@
     "vibration": "stretching",
     "compound": "tertiary alcohol",
     "qualifier": null,
-    "smarts": null
+    "parent": "c-o-stretching-alcohol",
+    "artifact": false,
+    "smarts": [
+      "[CH0X4]([OX2H1])([#6])([#6])[#6]"
+    ]
   },
   {
     "id": "c-o-stretching-aliphatic-ether",
@@ -637,7 +971,11 @@
     "vibration": "stretching",
     "compound": "aliphatic ether",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX4][OX2][CX4]"
+    ]
   },
   {
     "id": "c-o-stretching-secondary-alcohol",
@@ -645,7 +983,11 @@
     "vibration": "stretching",
     "compound": "secondary alcohol",
     "qualifier": null,
-    "smarts": null
+    "parent": "c-o-stretching-alcohol",
+    "artifact": false,
+    "smarts": [
+      "[CH1X4]([OX2H1])([#6])[#6]"
+    ]
   },
   {
     "id": "c-o-stretching-primary-alcohol",
@@ -653,7 +995,12 @@
     "vibration": "stretching",
     "compound": "primary alcohol",
     "qualifier": null,
-    "smarts": null
+    "parent": "c-o-stretching-alcohol",
+    "artifact": false,
+    "smarts": [
+      "[CH2X4][OX2H1]",
+      "[CH3X4][OX2H1]"
+    ]
   },
   {
     "id": "s=o-stretching-sulfoxide",
@@ -661,7 +1008,12 @@
     "vibration": "stretching",
     "compound": "sulfoxide",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[SX3](=[OX1])([#6])[#6]",
+      "[SX3+]([OX1-])([#6])[#6]"
+    ]
   },
   {
     "id": "co-o-co-stretching-anhydride",
@@ -669,7 +1021,11 @@
     "vibration": "stretching",
     "compound": "anhydride",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]([OX2][CX3]=[OX1])=[OX1]"
+    ]
   },
   {
     "id": "c=c-bending-alkene-monosubstituted",
@@ -677,7 +1033,11 @@
     "vibration": "bending",
     "compound": "alkene",
     "qualifier": "monosubstituted",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[CX3H2])[#6]"
+    ]
   },
   {
     "id": "c=c-bending-alkene-disubstituted-trans",
@@ -685,7 +1045,11 @@
     "vibration": "bending",
     "compound": "alkene",
     "qualifier": "disubstituted (trans)",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3H1;!r3;!r4;!r5;!r6;!r7](=[CX3H1]\\[#6])/[#6]"
+    ]
   },
   {
     "id": "c=c-bending-alkene-vinylidene",
@@ -693,7 +1057,11 @@
     "vibration": "bending",
     "compound": "alkene",
     "qualifier": "vinylidene",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3H0](=[CX3H2])([#6])[#6]"
+    ]
   },
   {
     "id": "c-cl-stretching-halo-compound",
@@ -701,7 +1069,11 @@
     "vibration": "stretching",
     "compound": "halo compound",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[#6]Cl"
+    ]
   },
   {
     "id": "c=c-bending-alkene-trisubstituted",
@@ -709,7 +1081,11 @@
     "vibration": "bending",
     "compound": "alkene",
     "qualifier": "trisubstituted",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[CX3H0]([#6])[#6])[#6]"
+    ]
   },
   {
     "id": "c=c-bending-alkene-disubstituted-cis",
@@ -717,7 +1093,11 @@
     "vibration": "bending",
     "compound": "alkene",
     "qualifier": "disubstituted (cis)",
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3H1](=[CX3H1]/[#6])/[#6]"
+    ]
   },
   {
     "id": "c-br-stretching-halo-compound",
@@ -725,7 +1105,11 @@
     "vibration": "stretching",
     "compound": "halo compound",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[#6]Br"
+    ]
   },
   {
     "id": "c-i-stretching-halo-compound",
@@ -733,7 +1117,11 @@
     "vibration": "stretching",
     "compound": "halo compound",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[#6]I"
+    ]
   },
   {
     "id": "c-h-bending-1-2-4-trisubstituted",
@@ -741,7 +1129,11 @@
     "vibration": "bending",
     "compound": "1,2,4-trisubstituted",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH0]1[cH0][cH][cH0][cH][cH]1"
+    ]
   },
   {
     "id": "c-h-bending-1-3-disubstituted",
@@ -749,7 +1141,11 @@
     "vibration": "bending",
     "compound": "1,3-disubstituted",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH0]1[cH][cH0][cH][cH][cH]1"
+    ]
   },
   {
     "id": "c-h-bending-1-4-disubstituted-or-1-2-3-4-tetrasubstituted",
@@ -757,7 +1153,12 @@
     "vibration": "bending",
     "compound": "1,4-disubstituted or 1,2,3,4-tetrasubstituted",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH0]1[cH][cH][cH0][cH][cH]1",
+      "[cH0]1[cH0][cH0][cH0][cH][cH]1"
+    ]
   },
   {
     "id": "c-h-bending-1-2-3-trisubstituted",
@@ -765,7 +1166,11 @@
     "vibration": "bending",
     "compound": "1,2,3-trisubstituted",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH0]1[cH0][cH0][cH][cH][cH]1"
+    ]
   },
   {
     "id": "c-h-bending-1-2-disubstituted",
@@ -773,7 +1178,11 @@
     "vibration": "bending",
     "compound": "1,2-disubstituted",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH0]1[cH0][cH][cH][cH][cH]1"
+    ]
   },
   {
     "id": "c-h-bending-monosubstituted-benzene-derivative",
@@ -781,7 +1190,11 @@
     "vibration": "bending",
     "compound": "monosubstituted benzene derivative",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH0]1[cH][cH][cH][cH][cH]1"
+    ]
   },
   {
     "id": "c=c-stretching-alkene",
@@ -789,7 +1202,11 @@
     "vibration": "stretching",
     "compound": "alkene",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX3]=[CX3]"
+    ]
   },
   {
     "id": "c≡c-stretching-alkyne",
@@ -797,7 +1214,11 @@
     "vibration": "stretching",
     "compound": "alkyne",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX2]#[CX2]"
+    ]
   },
   {
     "id": "o-h-stretching-alcohol",
@@ -805,7 +1226,12 @@
     "vibration": "stretching",
     "compound": "alcohol",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[OX2H1][CX4]",
+      "[OX2H1]c"
+    ]
   },
   {
     "id": "c-o-stretching-alcohol",
@@ -813,7 +1239,11 @@
     "vibration": "stretching",
     "compound": "alcohol",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[CX4][OX2H1]"
+    ]
   },
   {
     "id": "c-h-stretching-aromatic",
@@ -821,7 +1251,11 @@
     "vibration": "stretching",
     "compound": "aromatic compound",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH]"
+    ]
   },
   {
     "id": "c=c-stretching-aromatic",
@@ -829,7 +1263,12 @@
     "vibration": "stretching",
     "compound": "aromatic ring",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "c1ccccc1",
+      "c1ccncc1"
+    ]
   },
   {
     "id": "n-h-stretching-amine",
@@ -837,7 +1276,11 @@
     "vibration": "stretching",
     "compound": "amine",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[NX3;H1,H2;!$([#7][#6]=[O,S,#7]);!$([#7]S(=O)=O)][#6]"
+    ]
   },
   {
     "id": "c=o-stretching-carbonyl",
@@ -845,7 +1288,11 @@
     "vibration": "stretching",
     "compound": "carbonyl compound",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[#6X3]=[OX1]"
+    ]
   },
   {
     "id": "c=o-stretching-amide",
@@ -853,7 +1300,11 @@
     "vibration": "stretching",
     "compound": "amide",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[#6X3](=[OX1])[#7]"
+    ]
   },
   {
     "id": "c-h-bending-1-3-5-trisubstituted",
@@ -861,7 +1312,11 @@
     "vibration": "bending",
     "compound": "1,3,5-trisubstituted",
     "qualifier": null,
-    "smarts": null
+    "parent": null,
+    "artifact": false,
+    "smarts": [
+      "[cH0]1[cH][cH0][cH][cH0][cH]1"
+    ]
   },
   {
     "id": "c=o-stretching-cyclobutanone",
@@ -869,7 +1324,11 @@
     "vibration": "stretching",
     "compound": "cyclobutanone",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3;r4](=[OX1])([CX4;r4])[CX4;r4]"
+    ]
   },
   {
     "id": "c=o-stretching-aromatic-ester",
@@ -877,7 +1336,11 @@
     "vibration": "stretching",
     "compound": "aromatic ester",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-carbonyl",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])(c)[OX2][#6]"
+    ]
   },
   {
     "id": "c=o-stretching-aromatic-amide",
@@ -885,6 +1348,10 @@
     "vibration": "stretching",
     "compound": "aromatic amide",
     "qualifier": null,
-    "smarts": null
+    "parent": "c=o-stretching-amide",
+    "artifact": false,
+    "smarts": [
+      "[CX3](=[OX1])(c)[#7]"
+    ]
   }
 ]

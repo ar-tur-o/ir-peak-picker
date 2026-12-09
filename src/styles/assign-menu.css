@@ -30,3 +30,18 @@
 .assign-label:hover { text-decoration: underline; color: var(--ink); }
 .assign-foot a { color: inherit; }
 .assign-foot a:hover { color: var(--ink); }
+.assign-table tbody tr.unexpected:not(.chosen) { opacity: 0.55; }
+.assign-table tbody tr.unexpected:not(.chosen):hover { opacity: 1; }
+.assign-table .rank.in-structure { display: block; color: var(--teal); }
+
+/* Expected compound (Peaks panel) */
+.structure-card { margin: 0 0 12px; }
+.structure-card .smiles-row { display: flex; gap: 6px; }
+.structure-card .smiles-row input { flex: 1; min-width: 0; font-family: var(--mono); }
+.structure-drawing { display: flex; justify-content: center; margin: 4px 0 8px; border-radius: 6px; background: var(--soft); }
+.structure-drawing img { max-width: 100%; height: auto; }
+.structure-check h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; }
+.check-list { margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; }
+.check-list li { padding: 3px 6px; border-radius: 4px; }
+.check-list li[tabindex]:hover, .check-list li[tabindex]:focus { background: var(--soft); outline: none; }
+.check-list .bands { display: block; color: var(--muted); font-family: var(--mono); font-size: 12px; }

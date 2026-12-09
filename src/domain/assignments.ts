@@ -25,8 +25,16 @@ export interface CatalogueEntry {
   compound: string;
   /** What narrows the entry down: "free", "dimer", "disubstituted (cis)". */
   qualifier: string | null;
-  /** A SMARTS pattern for the group, for checking against a structure (not used yet). */
-  smarts: string | null;
+  /** The general entry this one narrows down ("carbonyl compound" for "aliphatic ketone"), if any. */
+  parent: string | null;
+  /** Not from the sample: CO₂ from the air. A peak it explains is never flagged as unexpected. */
+  artifact: boolean;
+  /**
+   * SMARTS patterns for the group: a structure containing any of them is expected to show
+   * this band. Each starts with the atoms of the bond the entry names. null: the structure
+   * can't tell.
+   */
+  smarts: string[] | null;
 }
 
 export interface SourceMeta {
@@ -61,10 +69,14 @@ export interface SourceRow {
 
 export interface SourceFile { source: SourceMeta; rows: SourceRow[] }
 
-/** What one source says about one entry: every row it has for it. */
-export interface Citation { source: SourceMeta; rows: SourceRow[] }
+/**
+ * What one source says about one entry: every row it has for it. A source that gives only
+ * the general class (OpenStax's "carbonyl compound") is cited for each narrower entry too,
+ * with `general` naming the entry it actually describes.
+ */
+export interface Citation { source: SourceMeta; rows: SourceRow[]; general: CatalogueEntry | null }
 
-/** A catalogue entry with every source that describes it. */
+/** A catalogue entry with every source that describes it, its own citations first. */
 export interface Assignment { entry: CatalogueEntry; citations: Citation[] }
 
 /** An intensity span on the w (0) … s (2) scale. */
@@ -78,8 +90,10 @@ export interface AssignmentSuggestion {
   citations: Citation[];
   /** The citations with a band that contains the peak. */
   supporting: Citation[];
+  /** Whether the expected structure contains this group; null without a structure. */
+  expected: boolean | null;
   agreement: { supporting: number; total: number };
-  /** All the sources' bands together, lowest to highest. */
+  /** The entry's own sources' bands together, lowest to highest. */
   envelope: { low: number; high: number };
   /** The span of the sources' intensities; 'variable' if one says so and none gives more. */
   intensity: IntensitySpan | 'variable' | null;
@@ -96,14 +110,32 @@ export interface AssignmentSuggestion {
   };
 }
 
-/** Group the source rows by entry, one citation per source, in catalogue order. */
+/**
+ * Group the source rows by entry, one citation per source, in catalogue order. A source that
+ * doesn't describe an entry itself but describes one of its general entries (its parent, or
+ * the parent's parent) is cited for it as general.
+ */
 export function buildCatalogue(entries: readonly CatalogueEntry[], sources: readonly SourceFile[]): Assignment[] {
-  return entries.map((entry) => ({
-    entry,
-    citations: sources
-      .map(({ source, rows }) => ({ source, rows: rows.filter((row) => row.entry === entry.id) }))
-      .filter((citation) => citation.rows.length > 0),
-  }));
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const own = (entry: CatalogueEntry, general: CatalogueEntry | null): Citation[] => sources
+    .map(({ source, rows }) => ({ source, rows: rows.filter((row) => row.entry === entry.id), general }))
+    .filter((citation) => citation.rows.length > 0);
+  return entries.map((entry) => {
+    const citations = own(entry, null);
+    for (let parent = byId.get(entry.parent ?? ''); parent; parent = byId.get(parent.parent ?? '')) {
+      for (const citation of own(parent, parent)) {
+        if (!citations.some((c) => c.source.id === citation.source.id)) citations.push(citation);
+      }
+    }
+    return { entry, citations };
+  });
+}
+
+/** The entry and the general entries above it, nearest first. */
+export function withAncestors(entry: CatalogueEntry, byId: ReadonlyMap<string, CatalogueEntry>): CatalogueEntry[] {
+  const chain = [entry];
+  for (let parent = byId.get(entry.parent ?? ''); parent && !chain.includes(parent); parent = byId.get(parent.parent ?? '')) chain.push(parent);
+  return chain;
 }
 
 /** The group and vibration, short: "C=O stretch". */
@@ -187,16 +219,27 @@ function shapeAgrees(rows: readonly SourceRow[], peak: PeakDescriptors): boolean
   return !given.length || given.some((row) => (row.shape === 'broad' ? peak.width === 'broad' : peak.width !== 'broad'));
 }
 
-/** How an assignment fits a peak at this wavenumber, whether or not any of its bands contains it. */
-export function evaluate({ entry, citations }: Assignment, wavenumber: number, peak: PeakDescriptors = {}): AssignmentSuggestion {
-  const rows = citations.flatMap((citation) => citation.rows);
+const contains = (citation: Citation, wavenumber: number) => citation.rows.some((row) => row.bands.some((band) => bandContains(band, wavenumber)));
+
+/**
+ * How an assignment fits a peak at this wavenumber, whether or not any of its bands contains it.
+ * The entry's own sources decide its range, intensity, shape and fit; a general source only
+ * adds its agreement, and only where the entry's own sources place the peak too.
+ */
+export function evaluate(
+  { entry, citations }: Assignment, wavenumber: number, peak: PeakDescriptors = {}, expected: ReadonlySet<string> | null = null,
+): AssignmentSuggestion {
+  const own = citations.filter((citation) => !citation.general);
+  const rows = own.flatMap((citation) => citation.rows);
   const bands = rows.flatMap((row) => row.bands);
-  const supporting = citations.filter((citation) => citation.rows.some((row) => row.bands.some((band) => bandContains(band, wavenumber))));
+  const ownSupporting = own.filter((citation) => contains(citation, wavenumber));
+  const supporting = ownSupporting.length ? citations.filter((citation) => contains(citation, wavenumber)) : [];
   const distance = Math.min(...bands.map((band) => bandDistance(band, wavenumber)));
   return {
     entry,
     citations,
     supporting,
+    expected: expected ? expected.has(entry.id) : null,
     agreement: { supporting: supporting.length, total: citations.length },
     envelope: { low: Math.min(...bands.map((band) => band.low)), high: Math.max(...bands.map((band) => band.high)) },
     intensity: intensitySpan(rows),
@@ -212,7 +255,7 @@ export function evaluate({ entry, citations }: Assignment, wavenumber: number, p
 
 /** The narrowest band that contains the wavenumber, for ranking a precise match above a vague one. */
 function narrowestSupportingBand(suggestion: AssignmentSuggestion, wavenumber: number): number {
-  const widths = suggestion.supporting.flatMap((citation) => citation.rows.flatMap((row) => row.bands))
+  const widths = suggestion.supporting.filter((citation) => !citation.general).flatMap((citation) => citation.rows.flatMap((row) => row.bands))
     .filter((band) => bandContains(band, wavenumber)).map((band) => band.high - band.low);
   return Math.min(...widths);
 }
@@ -220,18 +263,23 @@ function narrowestSupportingBand(suggestion: AssignmentSuggestion, wavenumber: n
 const mismatches = ({ fit }: AssignmentSuggestion) => Number(fit.intensityMismatch) + Number(fit.shapeMismatch);
 
 /**
- * Entries with a band at this wavenumber (in any source, within the margin), best first:
- * fewer disagreements with the peak's intensity and width, then more sources agreeing,
- * then closer to a band, then a narrower band. A close match to the peak counts first:
- * the sources mostly agree on the numbers, so agreement only breaks ties.
+ * Entries with a band at this wavenumber (in any of their own sources, within the margin),
+ * best first: groups the expected structure contains (when there is one), then fewer
+ * disagreements with the peak's intensity and width, then more sources agreeing, then closer
+ * to a band, then a narrower band. A close match to the peak counts before agreement: the
+ * sources mostly agree on the numbers, so agreement only breaks ties.
  *
- * `wavenumber` is in cm⁻¹; `peak` has its intensity (s/m/w) and width (broad/medium/sharp), if known.
+ * `wavenumber` is in cm⁻¹; `peak` has its intensity (s/m/w) and width (broad/medium/sharp), if
+ * known; `expected` holds the ids of the entries the expected structure contains.
  */
-export function suggestAssignments(catalogue: readonly Assignment[], wavenumber: number, peak: PeakDescriptors = {}): AssignmentSuggestion[] {
+export function suggestAssignments(
+  catalogue: readonly Assignment[], wavenumber: number, peak: PeakDescriptors = {}, expected: ReadonlySet<string> | null = null,
+): AssignmentSuggestion[] {
   return catalogue
-    .map((assignment) => evaluate(assignment, wavenumber, peak))
+    .map((assignment) => evaluate(assignment, wavenumber, peak, expected))
     .filter((suggestion) => suggestion.supporting.length > 0)
-    .sort((a, b) => mismatches(a) - mismatches(b)
+    .sort((a, b) => Number(b.expected === true) - Number(a.expected === true)
+      || mismatches(a) - mismatches(b)
       || b.agreement.supporting - a.agreement.supporting
       || a.fit.distance - b.fit.distance
       || narrowestSupportingBand(a, wavenumber) - narrowestSupportingBand(b, wavenumber));

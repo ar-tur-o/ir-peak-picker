@@ -119,4 +119,48 @@ test.describe('Baseline and peaks', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
   });
+  test('an expected compound: its drawing, the check, and its groups first and highlighted', async ({ app, page }) => {
+    await app.loadCalibratedSample();
+    await app.goTo('Peaks');
+    // The sample's axis: 4000 -> 2000 over 2000 / 5200 of the width, then 2000 -> 400 over the rest.
+    const uOf = (wavenumber: number) => (wavenumber >= 2000 ? (4000 - wavenumber) / 2000 * (2000 / 5200)
+      : 2000 / 5200 + (2000 - wavenumber) / 1600 * (3200 / 5200));
+    await app.mutate(`session.points.push(
+      { id: 501, u: ${uOf(3400)}, v: 0.3, intensity: null, width: null, shoulder: false, split: false, assignments: [] },
+      { id: 502, u: ${uOf(1700)}, v: 0.3, intensity: null, width: null, shoulder: false, split: false, assignments: [] });`);
+
+    const box = page.getByRole('textbox', { name: /Expected compound/ });
+    await box.fill('C1CC(');
+    await expect(page.locator('.structure-card')).toContainText("isn't a structure RDKit can read");
+
+    await box.fill('CN1C=NC2=C1C(=O)N(C(=O)N2C)C'); // caffeine
+    const drawing = page.locator('.structure-drawing img');
+    await expect(drawing).toBeVisible({ timeout: 20_000 }); // RDKit loads on first use
+    expect(await app.state<string>('session.expectedSmiles')).toBe('CN1C=NC2=C1C(=O)N(C(=O)N2C)C');
+    // Caffeine has no O–H or N–H: nothing in it explains 3400.
+    const check = page.locator('.structure-check');
+    await expect(check.getByRole('heading', { name: 'Not explained by the structure' })).toBeVisible();
+    await expect(check.locator('.check-list').last()).toContainText('3400');
+
+    // Its carbonyl groups come first in the suggestions for 1700, and hovering one highlights its atoms.
+    await app.dblclickPlot(uOf(1700), 0.3);
+    const menu = page.getByRole('dialog', { name: 'Suggested assignments' });
+    const first = menu.locator('tbody tr').first();
+    await expect(first).toHaveClass(/\bexpected\b/);
+    await expect(first).toContainText('in expected compound');
+    await expect(menu.locator('tbody tr.unexpected').first()).toBeVisible();
+    const plain = await drawing.getAttribute('src');
+    await first.hover();
+    expect((await app.state<number[]>('ui.highlightAtoms')).length).toBeGreaterThan(0);
+    await expect(drawing).not.toHaveAttribute('src', plain!);
+    await page.mouse.move(5, 5);
+    expect(await app.state<number[]>('ui.highlightAtoms')).toEqual([]);
+
+    // Cleared, the menu ranks as before, unmarked.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Clear the expected compound' }).click();
+    await expect(drawing).toHaveCount(0);
+    await app.dblclickPlot(uOf(1700), 0.3);
+    await expect(menu.locator('tbody tr.expected, tbody tr.unexpected')).toHaveCount(0);
+  });
 });

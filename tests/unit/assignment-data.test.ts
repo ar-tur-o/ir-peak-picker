@@ -16,8 +16,20 @@ describe('the catalogue', () => {
     }
   });
 
-  it('has every entry cited by at least one source', () => {
-    expect(CATALOGUE.filter((a) => a.citations.length === 0).map((a) => a.entry.id)).toEqual([]);
+  it('has every entry cited by at least one source of its own', () => {
+    expect(CATALOGUE.filter((a) => !a.citations.some((c) => !c.general)).map((a) => a.entry.id)).toEqual([]);
+  });
+
+  it('names parents that exist, without loops', () => {
+    const ids = new Set(ENTRIES.map((entry) => entry.id));
+    for (const entry of ENTRIES) {
+      if (entry.parent) expect(ids.has(entry.parent), entry.id).toBe(true);
+      const seen = new Set([entry.id]);
+      for (let p = entry.parent; p; p = ENTRIES.find((e) => e.id === p)?.parent ?? null) {
+        expect(seen.has(p), `${entry.id} loops`).toBe(false);
+        seen.add(p);
+      }
+    }
   });
 });
 
@@ -50,7 +62,8 @@ describe('agreement between sources', () => {
   // source may give only the main band, as OpenStax does for nitro compounds.)
   it("has some band of each source's for an entry near a band of each other source's", () => {
     const problems: string[] = [];
-    for (const { entry, citations } of CATALOGUE) {
+    for (const { entry, citations: all } of CATALOGUE) {
+      const citations = all.filter((citation) => !citation.general); // a general source's range is meant to be wider
       for (const citation of citations) {
         const ours = citation.rows.flatMap((row) => row.bands);
         for (const other of citations) {

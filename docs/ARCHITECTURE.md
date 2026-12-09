@@ -74,13 +74,29 @@ Inside, the concerns are split:
 
 The reference data (`src/data/assignments`) has three layers:
 
-1. **Catalogue** (`entries.json`): *what* a band can be assigned to: bond, vibration, compound class, qualifier, and a SMARTS field for later structure checks. No numbers. Ids are stable, since saved peaks refer to them.
+1. **Catalogue** (`entries.json`): *what* a band can be assigned to: bond, vibration, compound class, qualifier, its `parent` (the general entry it is one kind of: a ketone C=O is a carbonyl C=O), whether it is an `artifact` (atmospheric CO₂), and `smarts`, patterns that find its group in a structure. No numbers. Ids are stable, since saved peaks refer to them.
 2. **Sources** (one JSON file each): a header (title, licence, URL, date) and rows giving the source's own bands, intensity and shape, each tagged with a catalogue id.
-3. **At load** (`domain/assignment-data.ts`): rows are grouped into one `Citation` per source per entry (`buildCatalogue`).
+3. **At load** (`domain/assignment-data.ts`): rows are grouped into one `Citation` per source per entry (`buildCatalogue`). A source that only describes an entry's parent (OpenStax gives one "amide" row) is cited for the entry as *general*: it adds agreement where the entry's own sources place the peak, but never sets its range, intensity or shape.
 
-`suggestAssignments` evaluates every entry against a peak: an entry is suggested if any source's band contains it (most inclusive), and ranked by disagreements with the peak's intensity and width, then by how many sources agree, then by distance and band width. Sources are never ranked against each other; each keeps its own numbers.
+`suggestAssignments` evaluates every entry against a peak: an entry is suggested if any source's band contains it (most inclusive), and ranked by disagreements with the peak's intensity and width, then by how many sources agree, then by distance and band width. Sources are never ranked against each other; each keeps its own numbers. With an expected compound, the entries it contains rank first.
 
 A peak stores `assignments: string[]`, catalogue ids with the main one first. Saved work from before (`assignment: string | null`) is migrated in `migrateSession`. Peak rows carry the resolved `Assignment`s; the exports format them (labels, a Sources column, and the References box).
+
+## The expected compound
+
+A SMILES typed above the peak list (`session.expectedSmiles`) is read by RDKit.js, a WebAssembly build of RDKit loaded on first use (`media/rdkit.ts`). `media/chemistry.ts` parses it, matches every entry's SMARTS (`createMatcher`) and draws it with atoms highlighted (`drawStructure`). `domain/structure.ts` turns the matches into the check (`checkStructure`), pure and testable:
+
+- **Expected**: entries whose pattern matches, and their ancestors.
+- **Missing**: the most specific matched entries, grouped as alternatives when they sit on the same bond (bond, vibration and first matched atom): a group is reported if one of them is diagnostic (a source calls a band above `STRUCTURE_CHECK.above` strong) and no peak lies in any of their bands.
+- **Unexplained**: peaks above the threshold that no expected entry's band, nor an artifact's, contains.
+
+`ui/composables/structure.ts` ties it together: it reads the structure when the SMILES changes, recomputes the check as peaks move, and redraws with `ui.highlightAtoms`, which hovering a suggestion, an assignment or a hint sets.
+
+**SMARTS conventions** (checked by `tests/unit/chemistry.test.ts`, which also runs every pattern on a table of known molecules, caffeine among them):
+
+- A pattern starts with the two atoms of the vibrating bond, so a match's first atoms are the bond.
+- Atoms that can be aromatic are written by atomic number (`#6`, `#7`): RDKit reads caffeine's ring as aromatic, so `C(=O)N` would miss its carbonyls.
+- Cis and trans patterns use `/` and `\` and are matched with stereochemistry; a double bond whose geometry the SMILES leaves out matches both.
 
 ## Single sources
 

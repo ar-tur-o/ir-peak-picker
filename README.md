@@ -15,6 +15,7 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 3. **X axis / Y axis:** choose the axis scale (linear, logarithmic, or piecewise linear for spectra whose scale changes at 2000 cm⁻¹), then drag the tick lines onto labeled ticks and type their values. By default no scale is preselected, so each axis is set explicitly; a default scale per axis can be chosen in Settings. For linear and log axes, a third check tick flags a wrongly chosen scale (this can be turned off in Settings).
 4. **Baseline:** place anchor points along the spectrum's baseline.
 5. **Peaks:** double-click to add a peak; select, move or delete it. Describe each peak by intensity (s/m/w), width (broad/medium/sharp) and notes (shoulder, split). Several peaks can be edited at once. Double-click a peak to see possible assignments from reference tables (e.g. C=O stretch, aliphatic ketone), each with the sources that list it, and pick one or several: the first picked is the main one.
+   Optionally, type the compound you expect as SMILES above the list (e.g. caffeine, `CN1C=NC2=C1C(=O)N(C(=O)N2C)C`). It is drawn, the groups it contains come first in the suggestions (the rest are dimmed), and a structure check lists its strong bands above 1500 cm⁻¹ that no peak accounts for, and peaks above 1500 cm⁻¹ that nothing in it explains. Hovering a suggestion, an assignment or a hint highlights its group in the drawing. The groups are found with [RDKit](https://www.rdkit.org), loaded the first time a structure is typed (about 2.5 MB).
 6. **Markup:** add notes to the plot: text, pictures (choose a file or paste one), and chemical structures typed as [SMILES](https://en.wikipedia.org/wiki/Simplified_molecular-input_line-entry_system) (e.g. `CC(=O)c1ccccc1`), drawn with SmilesDrawer. Items can be moved, resized and recolored; a structure's background color and opacity can be set, and images can be cropped. The sidebar lists the items as layers, top first: drag a row to reorder them. A text item left empty removes itself. Markup is shown faintly while picking peaks (can be turned off in Settings).
 7. **Export:** CSV, an aligned Markdown table, a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`, or an image (PNG) of the straightened plot. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak, the assignments and (off by default) their sources; a References box below the preview lists the sources behind the assignments, ready to cite. For the image, peak markers, peak labels (wavenumber, or wavenumber and assignment), the baseline and the markup can each be switched on or off, at 1×, 2× or 3× resolution; the preview shows and hides each one instantly.
 
@@ -32,6 +33,7 @@ Designed to work on a laptop trackpad as well as with a mouse. The canvas shows 
 | Add a peak, baseline anchor or text note | Double-click on empty space; in Markup, `T` also adds text at the pointer |
 | Edit a markup item | Double-click it; drag a corner of the selected item to resize it |
 | Crop an image | Double-click it (or Crop in the sidebar), drag the handles or the picture; Enter, Esc, a double-click or a click outside finishes |
+| Highlight a group in the expected compound | Hover a suggestion, a peak's assignment or a structure-check hint |
 | Suggest assignments | Double-click a peak, or use the Assignment column in the list (+ or the current assignment); click a suggestion to add it, click it again to remove it; "make main" puts it first |
 | Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
@@ -72,7 +74,7 @@ npm run check      # typecheck, lint and unit tests
 npm run test:e2e   # end-to-end tests in Chromium, against the production build (build first)
 ```
 
-The unit tests (Vitest, `tests/unit`) cover the calculations: geometry, axis fitting, baseline and intensity, peak rows, the text exports, assignments, and loading settings and work saved by older versions. The end-to-end tests (Playwright, `tests/e2e`) drive the real app through each step: framing, calibration, peaks, markup, export, layout, keyboard and undo. GitHub Actions runs all of them on every push and pull request.
+The unit tests (Vitest, `tests/unit`) cover the calculations: geometry, axis fitting, baseline and intensity, peak rows, the text exports, assignments, the SMARTS patterns on known molecules and the structure check, and loading settings and work saved by older versions. The end-to-end tests (Playwright, `tests/e2e`) drive the real app through each step: framing, calibration, peaks, markup, export, layout, keyboard and undo. GitHub Actions runs all of them on every push and pull request.
 
 ## Code layout
 
@@ -80,10 +82,10 @@ How the code is organized, and the rules for state, are in [docs/ARCHITECTURE.md
 
 | Folder | Purpose |
 |---|---|
-| `src/config` | Layout constants and the table of steps: one place for each |
+| `src/config` | Layout constants, the table of steps and the structure check's threshold: one place for each |
 | `src/data` | Reference data: the assignment catalogue and one file per source (see its README) |
 | `src/domain` | Pure calculations: geometry, axes, baseline, peaks, exports, assignments. No DOM, no Vue |
-| `src/media` | Images and files: loading, straightening, picture pyramids, SMILES drawings, the sample |
+| `src/media` | Images and files: loading, straightening, picture pyramids, SMILES drawings, the sample, and RDKit (finding groups in a structure) |
 | `src/render` | Konva drawing shared by the canvas and the PNG export |
 | `src/state` | The app's state and the only functions that change it: session, settings, UI, undo, saving |
 | `src/canvas` | The interactive canvas: camera, scene, input gestures, rulers, magnifier |
@@ -91,13 +93,14 @@ How the code is organized, and the rules for state, are in [docs/ARCHITECTURE.md
 | `src/styles` | The stylesheet, split by area |
 | `docs/DESIGN.md` | Design guide: layout, panels, buttons, wording |
 
-Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [d3-array and d3-scale](https://d3js.org), [localForage](https://localforage.github.io/localForage/), [SmilesDrawer](https://github.com/reymond-group/smilesDrawer) (MIT), and the [IBM Plex](https://github.com/IBM/plex) fonts (OFL), bundled through Fontsource. The site icon is adapted from [Lucide](https://lucide.dev)'s `chart-bell-curve` (ISC, see `public/LICENSE-lucide.txt`).
+Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [d3-array and d3-scale](https://d3js.org), [localForage](https://localforage.github.io/localForage/), [SmilesDrawer](https://github.com/reymond-group/smilesDrawer) (MIT), [RDKit.js](https://github.com/rdkit/rdkit-js) (BSD-3-Clause), and the [IBM Plex](https://github.com/IBM/plex) fonts (OFL), bundled through Fontsource. The site icon is adapted from [Lucide](https://lucide.dev)'s `chart-bell-curve` (ISC, see `public/LICENSE-lucide.txt`).
 
 ## Limitations
 
 - Accuracy depends on the scan's resolution and on how carefully the frame, ticks and peaks are placed. Peaks are placed by hand; there is no automatic peak detection.
 - Peak width and notes are entered by hand; only intensity is calculated.
 - Suggested assignments are a lookup of typical ranges, not an identification. Ranges overlap, especially below 1500 cm⁻¹, so check a suggestion against the rest of the spectrum. The reference data comes from two textbook tables (LibreTexts and OpenStax); an entry is suggested if either places the peak in its range. Entries that fit the peak's intensity and width come first; among those, entries both sources agree on rank higher.
+- The structure check is a hint, not a verdict. It covers strong bands above 1500 cm⁻¹ only, where bands are distinctive; below that, too many overlap. It knows only the groups in the reference data, each found by a SMARTS pattern, so a group the data lacks is neither expected nor checked. Alternatives the structure can't tell apart (an acid's free and dimer C=O) count as one: a peak in any of their ranges satisfies them.
 - Structures come only from SMILES; there is no drawing editor or name lookup. Pictures are stored with the spectrum in the browser, so very large ones use storage.
 - Saved work lives in one browser. It does not sync between devices.
 - Touch screens are not supported.

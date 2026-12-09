@@ -9,7 +9,8 @@ const meta = (id: string): SourceMeta => ({
   id, short: id.toUpperCase(), title: `Table ${id}`, authors: null, publisher: 'Pub', year: null, url: `https://example.org/${id}`,
   license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', retrieved: '2026-12-09', attribution: null, changes: '',
 });
-const entry = (id: string): CatalogueEntry => ({ id, bond: 'C=O', vibration: 'stretching', compound: id, qualifier: null, smarts: null });
+const entry = (id: string, parent: string | null = null): CatalogueEntry =>
+  ({ id, bond: 'C=O', vibration: 'stretching', compound: id, qualifier: null, parent, artifact: false, smarts: null });
 const row = (entryId: string, low: number, high: number, intensity: SourceRow['intensity'] = null, shape: SourceRow['shape'] = null): SourceRow =>
   ({ entry: entryId, location: null, bands: [{ low, high }], intensity, intensityText: intensity, shape, note: null });
 
@@ -59,6 +60,41 @@ describe('matching a peak', () => {
     expect(suggestAssignments(catalogue, 1785, { intensity: 'w' }).map((s) => s.entry.id)).toEqual(['wide', 'x', 'broad-one']);
     expect(suggestAssignments(catalogue, 1750).map((s) => s.entry.id)).toEqual(['wide']);
     expect(suggestAssignments(catalogue, 5000)).toEqual([]);
+  });
+});
+
+describe('general sources', () => {
+  // B describes only the general class; A describes the narrow entry itself.
+  const general = buildCatalogue([entry('class'), entry('narrow', 'class')], [
+    { source: meta('a'), rows: [row('narrow', 1740, 1750, 's')] },
+    { source: meta('b'), rows: [row('class', 1670, 1780, 'm')] },
+  ]);
+  const narrow = general.find((a) => a.entry.id === 'narrow')!;
+
+  it('are cited for the narrower entries, marked general', () => {
+    expect(narrow.citations.map((c) => [c.source.id, c.general?.id ?? null])).toEqual([['a', null], ['b', 'class']]);
+  });
+
+  it('add their agreement only where the entry\'s own sources place the peak', () => {
+    expect(evaluate(narrow, 1745).agreement).toEqual({ supporting: 2, total: 2 });
+    expect(evaluate(narrow, 1700).agreement).toEqual({ supporting: 0, total: 2 }); // in B's general range only
+    expect(suggestAssignments(general, 1700).map((s) => s.entry.id)).toEqual(['class']);
+  });
+
+  it('leave the entry\'s range and intensity to its own sources', () => {
+    const s = evaluate(narrow, 1745);
+    expect(s.envelope).toEqual({ low: 1740, high: 1750 });
+    expect(formatIntensity(s.intensity)).toBe('s');
+  });
+});
+
+describe('with an expected structure', () => {
+  it('ranks the groups the structure contains first, and marks them', () => {
+    const plain = suggestAssignments(catalogue, 1785).map((s) => s.entry.id);
+    expect(plain[0]).toBe('x');
+    const withStructure = suggestAssignments(catalogue, 1785, {}, new Set(['wide']));
+    expect(withStructure.map((s) => [s.entry.id, s.expected])).toEqual([['wide', true], ['x', false], ['broad-one', false]]);
+    expect(suggestAssignments(catalogue, 1785)[0].expected).toBeNull();
   });
 });
 

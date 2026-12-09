@@ -24,6 +24,8 @@ export interface Session {
   markup: MarkupItem[];
   nextId: number;
   sort: SortOrder;
+  /** The compound the spectrum should be, as SMILES ('' for none): peaks are checked against it. */
+  expectedSmiles: string;
 }
 
 type Defaults = Pick<Settings, 'xUnit' | 'yUnit' | 'xScale' | 'yScale'>;
@@ -44,6 +46,7 @@ export function newSession(defaults: Defaults): Session {
     markup: [],
     nextId: 1,
     sort: { key: 'x', dir: 'desc' },
+    expectedSmiles: '',
   };
 }
 

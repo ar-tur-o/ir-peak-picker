@@ -39,6 +39,8 @@ interface UiState {
   toast: string;
   /** What the app is busy with, shown on the canvas ('' when idle). */
   busy: string;
+  /** Atoms of the expected structure to highlight: the group behind whatever the pointer is over. */
+  highlightAtoms: readonly number[];
 }
 
 const state = reactive<UiState>({
@@ -54,6 +56,7 @@ const state = reactive<UiState>({
   restored: false,
   toast: '',
   busy: '',
+  highlightAtoms: [],
 });
 
 export const ui = readonly(state);
@@ -78,6 +81,7 @@ export function setActiveCorner(corner: CornerKey | null) { state.activeCorner =
 export function setGesture(gesture: Gesture) { state.gesture = gesture; }
 export function setMagnifying(on: boolean) { state.magnifying = on; }
 export function setZoom(zoom: number) { state.zoom = zoom; }
+export function highlightAtoms(atoms: readonly number[]) { state.highlightAtoms = [...atoms]; }
 
 export function openAssignments(id: number) {
   state.selection = [id];

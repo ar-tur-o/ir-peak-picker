@@ -8,8 +8,10 @@ import { formatX, formatY, rows, xUnit, yUnit } from '../../state/derived';
 import { commit } from '../../state/history';
 import { goTo } from '../../state/navigation';
 import { session } from '../../state/session';
-import { isSelected, openAssignments, ui } from '../../state/ui';
+import { highlightAtoms, isSelected, openAssignments, ui } from '../../state/ui';
+import StructureCard from '../components/StructureCard.vue';
 import { useListSelection } from '../composables/list-selection';
+import { atomsOf } from '../composables/structure';
 import NextStep from './NextStep.vue';
 
 type Field = 'intensity' | 'width' | 'shoulder' | 'split';
@@ -25,6 +27,9 @@ function setField(id: number, field: Field, value: string | boolean) {
 
 /** Every assignment of a row, for its tooltip: "C=O stretch, aldehyde; C=O stretch, ester". */
 const assignmentTitle = (row: PeakRow) => row.assignments.map(({ entry }) => assignmentLabel(entry)).join('; ');
+
+/** Highlight the groups of a row's assignments in the expected compound's drawing. */
+const highlightRow = (row: PeakRow) => highlightAtoms([...new Set(row.assignments.flatMap(({ entry }) => atomsOf(entry.id)))]);
 
 const selectValue = (event: Event) => (event.target as HTMLSelectElement).value;
 
@@ -74,6 +79,8 @@ watch(() => ui.selection.at(-1), (id) => nextTick(() => {
     <p>Double-click each peak on the spectrum. Set its width and notes in the list, or select several peaks to edit them together.</p>
     <p v-if="!session.baseline?.length" class="callout info">Intensity is rated automatically once a baseline is marked. <button class="link" @click="goTo('baseline')">Go to Baseline</button></p>
 
+    <StructureCard />
+
     <table ref="table" class="peaks">
       <thead>
         <tr>
@@ -107,7 +114,8 @@ watch(() => ui.selection.at(-1), (id) => nextTick(() => {
             <button class="flag" :class="{ on: row.split }" :aria-pressed="row.split" title="Split (doublet)" @click="setField(row.id, 'split', !row.split)">split</button>
           </td>
           <td class="assign-cell" @click.stop>
-            <button v-if="row.assignments.length" class="assign-label" :title="`${assignmentTitle(row)}. Click to change.`" @click="openAssignments(row.id)">
+            <button v-if="row.assignments.length" class="assign-label" :title="`${assignmentTitle(row)}. Click to change.`" @click="openAssignments(row.id)"
+                    @mouseenter="highlightRow(row)" @mouseleave="highlightAtoms([])" @focus="highlightRow(row)" @blur="highlightAtoms([])">
               {{ assignmentGroup(row.assignments[0].entry) }}<span>{{ row.assignments[0].entry.compound }}</span>
               <span v-if="row.assignments.length > 1" class="more">+{{ row.assignments.length - 1 }} more</span>
             </button>

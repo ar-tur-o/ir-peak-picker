@@ -4,14 +4,15 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { CATALOGUE, SOURCES } from '../../domain/assignment-data';
 import {
-  citationBands, evaluate, formatBand, formatIntensity, suggestAssignments, type AssignmentSuggestion, type Citation,
+  assignmentLabel, citationBands, evaluate, formatBand, formatIntensity, suggestAssignments, type AssignmentSuggestion, type Citation,
 } from '../../domain/assignments';
 import { toWavenumber } from '../../domain/units';
 import { formatX, rows, xUnit } from '../../state/derived';
 import { makeMainAssignment, toggleAssignment } from '../../state/items';
 import { session } from '../../state/session';
-import { closeAssignments, ui } from '../../state/ui';
+import { closeAssignments, highlightAtoms, ui } from '../../state/ui';
 import { covered } from '../composables/layout';
+import { atomsOf, expectedEntries } from '../composables/structure';
 import { clientPointOf } from '../workspace';
 
 const props = defineProps<{ host: HTMLElement | null }>();
@@ -24,10 +25,10 @@ const contents = computed(() => {
   const row = rows.value.find((r) => r.id === ui.assignFor);
   if (!row) return null;
   const wavenumber = toWavenumber(row.x, session.axes.x.unit);
-  const items: AssignmentSuggestion[] = suggestAssignments(CATALOGUE, wavenumber, row);
+  const items: AssignmentSuggestion[] = suggestAssignments(CATALOGUE, wavenumber, row, expectedEntries.value);
   // Assignments the peak was moved away from stay visible, first and marked, so they can be removed.
   const away = row.assignments.filter(({ entry }) => !items.some((item) => item.entry.id === entry.id));
-  items.unshift(...away.map((assignment) => evaluate(assignment, wavenumber, row)));
+  items.unshift(...away.map((assignment) => evaluate(assignment, wavenumber, row, expectedEntries.value)));
   const chosen = row.assignments.map(({ entry }) => entry.id);
   return { row, items, chosen };
 });
@@ -36,14 +37,19 @@ const toggle = (entryId: string) => ui.assignFor !== null && toggleAssignment(ui
 const makeMain = (entryId: string) => ui.assignFor !== null && makeMainAssignment(ui.assignFor, entryId);
 
 /** What one source says, for its tag's tooltip: "OpenStax, Section 19.14, Table 19.2: 1715 (s) — saturated ketone". */
-function citationTitle({ source, rows: cited }: Citation): string {
+function citationTitle({ source, rows: cited, general }: Citation): string {
   const lines = cited.map((row) => {
     const bands = row.bands.map(formatBand).join(', ');
     const words = [row.intensityText, row.shape].filter(Boolean).join(', ');
     return `${bands}${words ? ` (${words})` : ''}${row.note ? ` — ${row.note}` : ''}`;
   });
-  return [`${source.short}${cited[0].location ? `, ${cited[0].location}` : ''}`, ...new Set(lines)].join('\n');
+  const heading = `${source.short}${cited[0].location ? `, ${cited[0].location}` : ''}`;
+  const about = general ? [`Only gives the general ${assignmentLabel(general)}, which this is one kind of.`] : [];
+  return [heading, ...about, ...new Set(lines)].join('\n');
 }
+
+/** Whether a row is in the expected compound ('expected'), not in it ('unexpected'), or there's no compound (''). */
+const expectation = (item: AssignmentSuggestion) => (item.expected === null ? '' : item.expected ? 'expected' : 'unexpected');
 
 const supports = (item: AssignmentSuggestion, citation: Citation) => item.supporting.includes(citation);
 const appearance = (item: AssignmentSuggestion) => [formatIntensity(item.intensity), item.shape].filter(Boolean).join(', ') || '–';
@@ -85,7 +91,10 @@ onMounted(() => {
   nextTick(place);
   window.addEventListener('pointerdown', onPointerDown, true);
 });
-onUnmounted(() => window.removeEventListener('pointerdown', onPointerDown, true));
+onUnmounted(() => {
+  window.removeEventListener('pointerdown', onPointerDown, true);
+  highlightAtoms([]);
+});
 </script>
 
 <template>
@@ -100,8 +109,9 @@ onUnmounted(() => window.removeEventListener('pointerdown', onPointerDown, true)
         <thead><tr><th>cm⁻¹</th><th>Group</th><th>Compound class</th><th>Appearance</th><th>Sources</th></tr></thead>
         <tbody>
           <tr v-for="item in contents.items" :key="item.entry.id" tabindex="0" role="button"
-              :class="{ chosen: contents.chosen.includes(item.entry.id) }" :aria-pressed="contents.chosen.includes(item.entry.id)"
+              :class="[expectation(item), { chosen: contents.chosen.includes(item.entry.id) }]" :aria-pressed="contents.chosen.includes(item.entry.id)"
               :title="contents.chosen.includes(item.entry.id) ? 'Click to remove this assignment' : 'Click to add this assignment'"
+              @mouseenter="highlightAtoms(atomsOf(item.entry.id))" @mouseleave="highlightAtoms([])"
               @click="toggle(item.entry.id)" @keydown.enter.prevent="toggle(item.entry.id)" @keydown.space.prevent="toggle(item.entry.id)">
             <td class="num" :title="bandsTitle(item)">
               {{ envelope(item) }}
@@ -110,6 +120,7 @@ onUnmounted(() => window.removeEventListener('pointerdown', onPointerDown, true)
             <td>{{ item.entry.bond }} <span class="muted">{{ item.entry.vibration }}</span></td>
             <td>
               {{ item.entry.compound }}<span v-if="item.entry.qualifier" class="comment">{{ item.entry.qualifier }}</span>
+              <span v-if="item.expected" class="rank in-structure">in expected compound</span>
               <span v-if="contents.chosen[0] === item.entry.id" class="rank main">main</span>
               <button v-else-if="contents.chosen.includes(item.entry.id)" class="rank make-main" title="Make this the main assignment"
                       @click.stop="makeMain(item.entry.id)" @keydown.enter.stop @keydown.space.stop>make main</button>
@@ -120,7 +131,7 @@ onUnmounted(() => window.removeEventListener('pointerdown', onPointerDown, true)
             </td>
             <td class="sources">
               <span v-for="citation in item.citations" :key="citation.source.id" class="source"
-                    :class="{ supports: supports(item, citation) }" :title="citationTitle(citation)">{{ citation.source.short }}</span>
+                    :class="{ supports: supports(item, citation) }" :title="citationTitle(citation)">{{ citation.source.short }}<template v-if="citation.general"> (general)</template></span>
             </td>
           </tr>
         </tbody>
@@ -129,7 +140,8 @@ onUnmounted(() => window.removeEventListener('pointerdown', onPointerDown, true)
     </div>
     <p class="assign-foot">
       Click to add or remove; a peak can have several, the first is the main one. Typical ranges only; confirm with other bands.
-      Sources in bold place the peak in their range; hover one for what it says. From
+      Sources in bold place the peak in their range; hover one for what it says; "general" ones only give the broader group.
+      <template v-if="expectedEntries">Groups in the expected compound come first; the rest are dimmed.</template> From
       <template v-for="({ source }, i) in SOURCES" :key="source.id">{{ i ? ' and ' : '' }}<a :href="source.url" target="_blank" rel="noopener">{{ source.short }}</a>
         (<a :href="source.licenseUrl" target="_blank" rel="noopener">{{ source.license }}</a>)</template>.
     </p>

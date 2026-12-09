@@ -34,12 +34,15 @@ const VIEW_CONTROLS = [
 const SELECT_CONTROLS = [
   ['Select', 'Click · Shift+click · drag a box'],
   ['Move', 'Drag · [G], then click'],
+  ['Nudge', '[←] [↑] [→] [↓]'],
   ['Delete', '[Delete]'],
 ];
+// Every step with a canvas: Shift slows dragging, grabbing and nudging to a quarter (see PRECISION in canvas.js).
+const PRECISION_CONTROLS = [['Fine control', 'Hold [Shift]']];
 const CONTROLS = {
-  frame: [['Move a corner', 'Drag its handle']],
-  xaxis: [['Place a tick', 'Drag its line']],
-  yaxis: [['Place a tick', 'Drag its line']],
+  frame: [['Move a corner', 'Drag its handle'], ['Nudge it', '[←] [↑] [→] [↓]']],
+  xaxis: [['Place a tick', 'Drag its line'], ['Nudge it', '[←] [→]']],
+  yaxis: [['Place a tick', 'Drag its line'], ['Nudge it', '[↑] [↓]']],
   baseline: [['Add an anchor', 'Double-click'], ...SELECT_CONTROLS],
   peaks: [['Add a peak', 'Double-click'], ['Assignments', 'Double-click a peak'], ...SELECT_CONTROLS],
   markup: [
@@ -549,7 +552,7 @@ const App = {
       ? settings.sidebarWidth + 2 * FLOAT_GAP : 0));
     const controlsShown = computed(() => settings.showControls ?? window.innerWidth > 760);
     const toggleControls = () => { settings.showControls = !controlsShown.value; };
-    const controls = computed(() => [...(CONTROLS[session.step] ?? []), ...VIEW_CONTROLS]
+    const controls = computed(() => [...(CONTROLS[session.step] ?? []), ...PRECISION_CONTROLS, ...VIEW_CONTROLS]
       .map(([action, how]) => ({ action, parts: controlParts(how) })));
     const hasCanvas = computed(() => !!session.image && !['import', 'export'].includes(session.step));
     // Matches PlotCanvas.rulersVisible: rulers are drawn while editing baseline anchors or peaks.

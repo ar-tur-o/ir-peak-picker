@@ -44,6 +44,8 @@ The work area under the header has two layers.
 
 **The magnifier** (loupe) shows while a frame corner or axis tick is dragged. It is centered on the handle being placed (the corner, or where the tick line meets its axis), not on the pointer, and sits in the bottom corner of the uncovered part away from the pointer. While it shows, the controls card and its button are hidden.
 
+**Precision.** Shift always means *slower*, by the same quarter (`PRECISION` in `canvas.js`): dragging and `G` move a quarter as far as the mouse, and Shift+arrow nudges a quarter as far as an arrow. While Shift is held during a drag, the cursor is hidden and locked where the browser allows (Chrome and Firefox show their own "Esc to show your cursor" notice), so it reappears next to the point. Nudges are measured in screen pixels at the current zoom (4 per arrow), so a step is always visible and zooming in makes it finer; a held arrow speeds up 2x after 0.5 s and 4x after 1 s. A run of nudges is one undo step. A new draggable thing gets all of this by moving through `followPointer` and `nudge`.
+
 **Narrow screens (760px and under).** The canvas is on top and the sidebar is an ordinary solid section below it. Nothing floats over the canvas except the toolbar, controls card and menus. The controls card starts hidden.
 
 ## Frosted glass

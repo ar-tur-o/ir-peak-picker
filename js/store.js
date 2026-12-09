@@ -69,6 +69,7 @@ export const session = reactive(newSession());
 export const ui = reactive({
   selection: [],        // ids of selected peaks (baseline anchors in Baseline, markup items in Markup)
   activeTick: null,     // { axis: 'x' | 'y', index } while a tick is being edited
+  activeCorner: null,   // the frame corner last dragged: arrow keys nudge it
   magnifying: false,    // true while the loupe (magnifier) shows, so the controls card steps aside
   dragging: false,      // true while a handle, tick or peak is being dragged (or grabbed)
   grabbing: false,      // true while the selection follows the pointer after pressing G

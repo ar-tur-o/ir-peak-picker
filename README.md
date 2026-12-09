@@ -33,6 +33,8 @@ Designed to work on a laptop trackpad as well as with a mouse. The canvas shows 
 | Suggest an assignment | Double-click a peak, or use the Assignment column in the list (+ or the current assignment); click a suggestion to pick it, click it again to remove it |
 | Select | Click; Shift/Ctrl+click or drag a box for more. In the list, Ctrl+click adds a row and Shift+click selects a range |
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
+| Nudge | Arrow keys move the selection, the active tick (←/→ on the X axis, ↑/↓ on the Y axis) or the last-dragged frame corner by 4 screen pixels; hold an arrow to speed up |
+| Fine control | Hold Shift: dragging, `G` and the arrow keys move at a quarter of the speed. While dragging, the cursor hides (and locks, where the browser allows) so it comes back next to the point. Note that Shift means *slower* here, unlike many design tools |
 | Delete | Delete or Backspace |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z, or the toolbar |
 | Show / hide the sidebar | Ctrl+\\, the × in its corner, or the sidebar button top right |

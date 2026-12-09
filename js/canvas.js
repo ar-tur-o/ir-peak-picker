@@ -40,6 +40,12 @@ const COLORS = {
 };
 const CORNER_LABELS = { tl: 'Top left', tr: 'Top right', br: 'Bottom right', bl: 'Bottom left' };
 const CLICK_TOLERANCE = 3; // screen pixels a click may wander before it counts as a drag
+// Precision: holding Shift moves whatever is dragged, grabbed or nudged at a quarter of the speed.
+const PRECISION = 0.25;
+const LOCKED_SPIKE_PX = 300; // a single move this large while the cursor is locked is a browser glitch: ignored
+const NUDGE_PX = 4;          // one arrow-key press, in screen pixels at the current zoom (Shift: a quarter of that)
+const NUDGE_SPEED_UP = [[1000, 4], [500, 2]]; // a held arrow (without Shift) moves 2x after 0.5 s, 4x after 1 s
+const NUDGE_SETTLE_MS = 600; // a pause this long ends a run of nudges: one undo step, and the magnifier hides
 const TOOLBAR_ROOM = 48; // the toolbar floating top left (40px tall + the 8px gap): fit keeps the plot below it
 
 export class PlotCanvas {
@@ -61,6 +67,11 @@ export class PlotCanvas {
     this.background = null;   // { image, layout } – layout is null for the raw scan
     this.drag = null;         // what the current mouse drag is doing
     this.spaceHeld = false;
+    this.shiftHeld = false;
+    // While dragging, the pointer that moves things: it follows the mouse, at a quarter of the speed while Shift is held.
+    // In client pixels. While Shift is held the real cursor is hidden (and locked, where the browser allows it).
+    this.virtual = null;
+    this.lastClient = null;   // the real pointer at the last move, to measure how far it went
 
     this.stage.on('pointerdown', (event) => this.onPointerDown(event));
     this.stage.on('wheel', (event) => this.onWheel(event));
@@ -78,7 +89,14 @@ export class PlotCanvas {
     window.addEventListener('pointerup', (event) => this.onPointerUp(event));
     container.addEventListener('contextmenu', (event) => event.preventDefault());
     window.addEventListener('keydown', (event) => this.onKeyDown(event));
-    window.addEventListener('keyup', (event) => { if (event.code === 'Space') this.setSpace(false); });
+    window.addEventListener('keyup', (event) => {
+      if (event.code === 'Space') this.setSpace(false);
+      if (event.key === 'Shift') this.setShift(false);
+    });
+    window.addEventListener('blur', () => this.setShift(false));
+    // Entering or leaving the lock (also by Esc): browsers may send one stray move with a bogus position or
+    // movement right after, so skip it, then measure moves afresh from wherever the cursor really is.
+    document.addEventListener('pointerlockchange', () => { this.lastClient = null; this.skipMoves = 1; this.updateCursor(); });
 
     // Safari reports trackpad pinches as gesture events rather than Ctrl+wheel.
     let gestureScale = 1;
@@ -305,7 +323,7 @@ export class PlotCanvas {
     }));
     for (const key of keys) {
       const { x, y } = corners[key];
-      const active = this.drag?.type === 'corner' && this.drag.key === key;
+      const active = this.ui.activeCorner === key;
       this.addHandle(x, y, active, { kind: 'corner', key });
       this.addLabel(CORNER_LABELS[key], x + this.px(key.endsWith('l') ? -10 : 10), y + this.px(key.startsWith('t') ? -22 : 10),
         key.endsWith('l') ? 'right' : 'left', COLORS.frame);
@@ -684,6 +702,8 @@ export class PlotCanvas {
     }
 
     if (evt.button !== 0) return;
+    // Arrow keys nudge the corner last pressed; a press anywhere else in Frame lets go of it.
+    if (this.mode === 'frame') this.ui.activeCorner = kind === 'corner' ? target.getAttr('key') : null;
 
     if (kind === 'crop') {
       const id = target.getAttr('itemId');
@@ -725,15 +745,20 @@ export class PlotCanvas {
     } else if (this.editsItems()) {
       this.drag = { type: 'box', start: at, end: at, startClient: { x: evt.clientX, y: evt.clientY }, additive };
     }
+    if (this.drag && this.drag.type !== 'pan') {
+      this.startVirtualPointer({ x: evt.clientX, y: evt.clientY });
+      this.setShift(evt.shiftKey);
+    }
     this.updateCursor();
     this.render();
   }
 
   onPointerMove(event) {
     if (!this.drag) return;
-    const at = this.pointer(event);
-    this.hover = this.stage.getPointerPosition();
     const drag = this.drag;
+    // Panning follows the real pointer; everything else follows the virtual one (slowed by Shift).
+    const at = drag.type === 'pan' ? this.pointer(event) : this.followPointer(event);
+    if (drag.type === 'pan') this.hover = this.stage.getPointerPosition();
 
     if (drag.type === 'pan') {
       const x = drag.startPosition.x + event.clientX - drag.startClient.x;
@@ -745,7 +770,7 @@ export class PlotCanvas {
       const { width, height } = this.imageSize();
       const corner = { x: clamp(at.x, 0, width), y: clamp(at.y, 0, height) };
       this.session.corners[drag.key] = corner;
-      this.showLoupe(corner, event);
+      this.showLoupe(corner);
     }
 
     if (drag.type === 'tick') {
@@ -756,11 +781,11 @@ export class PlotCanvas {
       this.session.axes[drag.axis].ticks[drag.index].pos = tickPos;
       // Magnify where the tick meets its axis (its handle), not the pointer, which may be anywhere along the line.
       const handle = drag.axis === 'x' ? plotToView(this.background.layout, tickPos, 0) : plotToView(this.background.layout, 0, tickPos);
-      this.showLoupe(handle, event);
+      this.showLoupe(handle);
     }
 
     if (drag.type === 'items') {
-      if (!drag.moved && !movedPastTolerance(drag.startClient, event)) return;
+      if (!drag.moved && !movedPastTolerance(drag.startClient, this.virtual)) return;
       drag.moved = true;
       this.moveSelection(drag, at);
     }
@@ -779,10 +804,12 @@ export class PlotCanvas {
     const drag = this.drag;
     if (!drag || drag.type === 'grab') return; // a grab ends with a click, Enter or Esc
     // A press that didn't move: on empty space or on an item. Double-clicks need two of these.
-    this.lastUpWasClick = (drag.type === 'box' && !movedPastTolerance(drag.startClient, event))
+    const end = this.virtual ?? { x: event.clientX, y: event.clientY };
+    this.lastUpWasClick = (drag.type === 'box' && !movedPastTolerance(drag.startClient, end))
       || (drag.type === 'items' && !drag.moved)
-      || (drag.type === 'crop' && !movedPastTolerance(drag.startClient, event));
+      || (drag.type === 'crop' && !movedPastTolerance(drag.startClient, end));
     this.drag = null;
+    this.stopVirtualPointer();
     this.updateCursor();
     this.hideLoupe();
     if (this.ui.dragging) {
@@ -791,7 +818,7 @@ export class PlotCanvas {
     }
 
     if (drag.type === 'box') {
-      const isClick = !movedPastTolerance(drag.startClient, event);
+      const isClick = !movedPastTolerance(drag.startClient, end);
       const inside = isClick ? [] : this.itemsInBox(drag.start, drag.end);
       if (drag.additive) this.actions.select([...new Set([...this.ui.selection, ...inside])]);
       else this.actions.select(inside);
@@ -869,6 +896,7 @@ export class PlotCanvas {
       }
       return;
     }
+    if (event.key === 'Shift') this.setShift(true);
     if (this.drag?.type === 'grab') {
       if (event.key === 'Enter') { event.preventDefault(); this.endGrab(true); }
       if (event.key === 'Escape') { event.preventDefault(); this.endGrab(false); }
@@ -886,6 +914,114 @@ export class PlotCanvas {
     if (key === '+' || key === '=') this.zoomBy(1.25);
     if (key === '-' || key === '_') this.zoomBy(0.8);
     if (key === '0') this.fit();
+    if (event.key.startsWith('Arrow')) this.nudge(event);
+  }
+
+  // -------------------------------------------------------------------------
+  // Precision: Shift slows dragging; arrow keys nudge.
+
+  startVirtualPointer(client) {
+    this.virtual = { ...client };
+    this.lastClient = { ...client };
+  }
+
+  stopVirtualPointer() {
+    this.virtual = null;
+    this.lastClient = null;
+    this.updateLock();
+    this.updateCursor();
+  }
+
+  /** Advance the virtual pointer by this move (a quarter of it with Shift) and return it in view pixels. */
+  followPointer(event) {
+    const locked = document.pointerLockElement === this.container;
+    let dx = 0, dy = 0;
+    if (this.skipMoves > 0) {
+      this.skipMoves -= 1;
+    } else if (locked) {
+      dx = event.movementX; dy = event.movementY;
+      if (Math.hypot(dx, dy) > LOCKED_SPIKE_PX) dx = dy = 0; // a known browser glitch, not a hand movement
+    } else {
+      if (this.lastClient) { dx = event.clientX - this.lastClient.x; dy = event.clientY - this.lastClient.y; }
+      this.lastClient = { x: event.clientX, y: event.clientY };
+    }
+    const factor = event.shiftKey ? PRECISION : 1;
+    this.virtual ??= { x: event.clientX, y: event.clientY };
+    this.virtual = { x: this.virtual.x + dx * factor, y: this.virtual.y + dy * factor };
+    const bounds = this.container.getBoundingClientRect();
+    this.hover = this.lastPointer = { x: this.virtual.x - bounds.left, y: this.virtual.y - bounds.top };
+    return this.toWorld(this.hover);
+  }
+
+  /**
+   * Shift held or let go. During a drag or grab, Shift hides the cursor and locks it where it is, so it
+   * comes back next to the slowed-down point. Where the browser refuses the lock, the cursor is only hidden.
+   */
+  setShift(held) {
+    this.shiftHeld = held;
+    this.updateLock();
+    this.updateCursor();
+  }
+
+  /** Locked while Shift is held during a drag or grab; asked for once each time, as the browser may refuse. */
+  updateLock() {
+    const want = this.shiftHeld && this.virtual !== null;
+    const locked = document.pointerLockElement === this.container;
+    if (want && !locked && !this.lockAsked) {
+      this.lockAsked = true;
+      try {
+        // Refused (not allowed here, or too soon after the last lock): the cursor is still hidden, which is enough.
+        this.container.requestPointerLock?.()?.catch?.(() => {});
+      } catch { /* older browsers throw instead */ }
+    }
+    if (!want) {
+      this.lockAsked = false;
+      if (locked) document.exitPointerLock();
+    }
+  }
+
+  /**
+   * Arrow keys move the selection, the active tick (X axis: left and right; Y axis: up and down)
+   * or the last-dragged frame corner by 4 screen pixels; Shift+arrow by 1. Holding an arrow speeds it up.
+   */
+  nudge(event) {
+    if (!this.background || this.drag) return;
+    const [ax, ay] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ?? [0, 0];
+    if (!ax && !ay) return;
+    const now = performance.now();
+    if (!event.repeat || this.nudgeStart === undefined) this.nudgeStart = now;
+    const held = now - this.nudgeStart;
+    const boost = event.shiftKey ? 1 : (NUDGE_SPEED_UP.find(([after]) => held > after)?.[1] ?? 1);
+    const step = (NUDGE_PX * (event.shiftKey ? PRECISION : 1) * boost) / this.scale; // in view pixels
+    const dx = ax * step, dy = ay * step;
+    const layout = this.background.layout;
+    let magnify = null;
+
+    if (this.mode === 'frame') {
+      const key = this.ui.activeCorner;
+      if (!key) return;
+      const { width, height } = this.imageSize();
+      const corner = this.session.corners[key];
+      magnify = { x: clamp(corner.x + dx, 0, width), y: clamp(corner.y + dy, 0, height) };
+      this.session.corners[key] = magnify;
+    } else if (this.mode === 'xaxis' || this.mode === 'yaxis') {
+      const tick = this.ui.activeTick;
+      const axis = this.mode[0];
+      if (!tick || tick.axis !== axis || (axis === 'x' ? !ax : !ay)) return;
+      const limit = this.settings.marginPercent / 100;
+      const entry = this.session.axes[axis].ticks[tick.index];
+      entry.pos = clamp(entry.pos + (axis === 'x' ? dx / layout.plot.w : -dy / layout.plot.h), -limit, 1 + limit);
+      magnify = axis === 'x' ? plotToView(layout, entry.pos, 0) : plotToView(layout, 0, entry.pos);
+    } else if (this.editsItems() && this.ui.selection.length) {
+      this.moveSelection({ start: { x: 0, y: 0 }, origins: this.selectedOrigins() }, { x: dx, y: dy });
+    } else {
+      return;
+    }
+    event.preventDefault();
+    if (magnify) this.showLoupe(magnify);
+    this.render();
+    clearTimeout(this.nudgeTimer);
+    this.nudgeTimer = setTimeout(() => { this.hideLoupe(); this.actions.dragEnded(); }, NUDGE_SETTLE_MS);
   }
 
   /** G: the selection follows the pointer until a click or Enter drops it, or Esc cancels. */
@@ -895,6 +1031,10 @@ export class PlotCanvas {
     this.drag = { type: 'grab', start: this.toWorld(screen), origins: this.selectedOrigins() };
     this.ui.dragging = true;
     this.ui.grabbing = true;
+    const bounds = this.container.getBoundingClientRect();
+    this.startVirtualPointer({ x: bounds.left + screen.x, y: bounds.top + screen.y });
+    this.lastClient = null; // the first move after G measures from wherever the mouse really is
+    this.setShift(this.shiftHeld);
     this.updateCursor();
   }
 
@@ -908,6 +1048,7 @@ export class PlotCanvas {
       }
     }
     this.drag = null;
+    this.stopVirtualPointer();
     this.ui.dragging = false;
     this.ui.grabbing = false;
     this.updateCursor();
@@ -926,7 +1067,8 @@ export class PlotCanvas {
     const corner = this.resizeCornerAt(this.hover);
     const cropEdge = this.drag?.type === 'crop' ? this.drag.edge : this.cropHandleAt(this.hover);
     const CROP_CURSORS = { move: 'move', t: 'ns-resize', b: 'ns-resize', l: 'ew-resize', r: 'ew-resize', tl: 'nwse-resize', br: 'nwse-resize', tr: 'nesw-resize', bl: 'nesw-resize' };
-    if (this.drag?.type === 'grab') cursor = 'move';
+    if (this.virtual && this.shiftHeld) cursor = 'none'; // precision: watch the point and the magnifier instead
+    else if (this.drag?.type === 'grab') cursor = 'move';
     else if (cropEdge && this.ui.cropping !== null) cursor = CROP_CURSORS[cropEdge];
     else if (this.drag?.type === 'resize' || corner) {
       const key = this.drag?.type === 'resize' ? (this.drag.signX === this.drag.signY ? 'tl' : 'tr') : corner;
@@ -963,7 +1105,7 @@ export class PlotCanvas {
   // -------------------------------------------------------------------------
   // Loupe: a magnified view of the handle being dragged (centered on the handle, not the pointer).
 
-  showLoupe(at, event) {
+  showLoupe(at) {
     const canvas = this.loupe;
     if (!canvas) return;
     const size = canvas.width;
@@ -981,9 +1123,9 @@ export class PlotCanvas {
     context.moveTo(0, size / 2); context.lineTo(size, size / 2);
     context.stroke();
 
-    // Sit in the bottom corner of the uncovered view, away from the pointer.
-    const bounds = this.container.getBoundingClientRect();
-    const pointerOnRight = event.clientX - bounds.left > this.viewWidth() / 2;
+    // Sit in the bottom corner of the uncovered view, away from the handle.
+    const onScreen = this.overlay.getAbsoluteTransform().point(at);
+    const pointerOnRight = onScreen.x > this.viewWidth() / 2;
     canvas.style.left = pointerOnRight ? 'var(--float-gap)' : '';
     canvas.style.right = pointerOnRight ? '' : `calc(${this.coveredRight()}px + var(--float-gap))`;
     canvas.hidden = false;
@@ -1015,7 +1157,8 @@ function themeColors(container) {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-const movedPastTolerance = (startClient, event) =>
-  Math.hypot(event.clientX - startClient.x, event.clientY - startClient.y) > CLICK_TOLERANCE;
+/** Whether a pointer at `point` (client pixels) has moved far enough from `startClient` to count as a drag. */
+const movedPastTolerance = (startClient, point) =>
+  Math.hypot(point.x - startClient.x, point.y - startClient.y) > CLICK_TOLERANCE;
 
 const isTyping = (event) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName);

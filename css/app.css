@@ -235,6 +235,13 @@ textarea { resize: vertical; }
 .markup-list li.selected { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
 .markup-list .kind { width: 1.2em; text-align: center; color: var(--muted); }
 .markup-list .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.markup-list .grip { margin-left: auto; color: var(--muted); cursor: grab; padding: 0 2px; }
+.markup-list li.dragging { opacity: 0.45; }
+.markup-list li.drop-before { box-shadow: inset 0 2px var(--accent); }
+.markup-list li.drop-after { box-shadow: inset 0 -2px var(--accent); }
+.layers-hint { margin: 0 0 4px; }
+.background-row input[type="color"] { display: block; width: 56px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.crop-buttons { display: flex; gap: 8px; }
 .markup-edit { display: grid; gap: 8px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .markup-edit .pair { margin: 0; align-items: start; }
 .label-text { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }

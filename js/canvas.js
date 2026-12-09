@@ -196,6 +196,7 @@ export class PlotCanvas {
   render() {
     this.overlay.destroyChildren();
     this.resizeCorners = [];
+    this.cropFrame = null;
     if (this.background) {
       this.updateBackgroundDetail();
       if (this.mode === 'frame' && this.session.corners) this.drawFrame();
@@ -430,6 +431,10 @@ export class PlotCanvas {
         this.overlay.add(node);
         continue;
       }
+      if (item.id === this.ui.cropping && item.kind === 'image') {
+        this.drawCropping(item, node);
+        continue;
+      }
       node.setAttrs({ kind: 'item', itemId: item.id });
       this.overlay.add(node);
       if (!selected.has(item.id)) continue;
@@ -441,6 +446,102 @@ export class PlotCanvas {
       const resizing = this.drag?.type === 'resize';
       if (this.ui.selection.length === 1 && (!this.drag || resizing)) this.addResizeHandles(item.id, box);
     }
+  }
+
+  /**
+   * The whole picture, where it would be uncropped. The crop is the box `node` covers; the
+   * whole picture's box doesn't change while the crop is edited.
+   */
+  uncroppedBox(item, node) {
+    const crop = item.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+    const width = node.width() / crop.w;
+    const height = node.height() / crop.h;
+    return { x: node.x() - crop.x * width, y: node.y() - crop.y * height, width, height };
+  }
+
+  /** Crop mode: the whole picture faintly, the kept part at full strength, and handles on its edges. */
+  drawCropping(item, node) {
+    const full = this.uncroppedBox(item, node);
+    const { plot } = this.background.layout;
+    const whole = markupNode(
+      { ...item, crop: undefined, u: (full.x - plot.x) / plot.w, v: 1 - (full.y - plot.y) / plot.h, w: full.width / plot.w, aspect: full.height / full.width },
+      this.background.layout, { detail: this.detail() },
+    );
+    whole.opacity(0.3);
+    this.overlay.add(whole);
+    node.setAttrs({ kind: 'crop', edge: 'move', itemId: item.id });
+    this.overlay.add(node);
+
+    const box = { x: node.x(), y: node.y(), width: node.width(), height: node.height() };
+    this.cropFrame = box;
+    this.overlay.add(new Konva.Rect({ ...box, stroke: COLORS.active, strokeWidth: this.px(1.5), listening: false }));
+    const size = this.px(9);
+    for (const { edge, x, y } of this.cropHandles(box)) {
+      this.overlay.add(new Konva.Rect({
+        x: x - size / 2, y: y - size / 2, width: size, height: size,
+        fill: COLORS.active, stroke: '#fff', strokeWidth: this.px(1.5), hitStrokeWidth: this.px(8),
+        kind: 'crop', edge, itemId: item.id,
+      }));
+    }
+  }
+
+  /** The eight crop handles of a box: corners and the middles of the sides. */
+  cropHandles(box) {
+    const xs = { l: box.x, m: box.x + box.width / 2, r: box.x + box.width };
+    const ys = { t: box.y, m: box.y + box.height / 2, b: box.y + box.height };
+    return ['tl', 't', 'tr', 'r', 'br', 'b', 'bl', 'l'].map((edge) => ({
+      edge,
+      x: xs[edge.includes('l') ? 'l' : edge.includes('r') ? 'r' : 'm'],
+      y: ys[edge.includes('t') ? 't' : edge.includes('b') ? 'b' : 'm'],
+    }));
+  }
+
+  /** The crop handle (or 'move', inside the crop) under a screen point; from positions, not pixels. */
+  cropHandleAt(screen) {
+    if (!this.cropFrame || !screen) return null;
+    const at = this.toWorld(screen);
+    const near = this.cropHandles(this.cropFrame)
+      .find(({ x, y }) => Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) <= this.px(8));
+    if (near) return near.edge;
+    const { x, y, width, height } = this.cropFrame;
+    return at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height ? 'move' : null;
+  }
+
+  /** Move the dragged crop edges (or the whole crop) with the pointer, within the picture. */
+  cropItem(drag, at) {
+    const item = this.session.markup.find((entry) => entry.id === drag.id);
+    if (!item) return;
+    const { full, start, edge } = drag;
+    const min = this.px(12);
+    let [left, top, right, bottom] = start;
+    const dx = at.x - drag.at.x;
+    const dy = at.y - drag.at.y;
+    if (edge === 'move') {
+      const shiftX = clamp(dx, full.x - left, full.x + full.width - right);
+      const shiftY = clamp(dy, full.y - top, full.y + full.height - bottom);
+      [left, right, top, bottom] = [left + shiftX, right + shiftX, top + shiftY, bottom + shiftY];
+    } else {
+      if (edge.includes('l')) left = clamp(left + dx, full.x, right - min);
+      if (edge.includes('r')) right = clamp(right + dx, left + min, full.x + full.width);
+      if (edge.includes('t')) top = clamp(top + dy, full.y, bottom - min);
+      if (edge.includes('b')) bottom = clamp(bottom + dy, top + min, full.y + full.height);
+    }
+    const { plot } = this.background.layout;
+    item.crop = {
+      x: (left - full.x) / full.width, y: (top - full.y) / full.height,
+      w: (right - left) / full.width, h: (bottom - top) / full.height,
+    };
+    item.u = (left - plot.x) / plot.w;
+    item.v = 1 - (top - plot.y) / plot.h;
+    item.w = (right - left) / plot.w;
+    item.aspect = (bottom - top) / (right - left);
+  }
+
+  /** Leave crop mode. `byClick`: a press on the canvas did it, so a double-click it starts is ignored. */
+  endCrop({ byClick = false } = {}) {
+    if (this.ui.cropping === null) return;
+    this.ui.cropping = null;
+    if (byClick) this.cropEndedAt = performance.now();
   }
 
   /** Corner handles that scale the selected item, keeping its proportions (see 'resize' drags). */
@@ -552,6 +653,8 @@ export class PlotCanvas {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) document.activeElement.blur();
     const target = this.shapeAt(evt) ?? this.stage;
     const kind = target.getAttr('kind');
+    // A press anywhere but on the picture being cropped finishes cropping.
+    if (this.ui.cropping !== null && kind !== 'crop') this.endCrop({ byClick: true });
     const at = this.pointer(evt);
     const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
 
@@ -571,7 +674,15 @@ export class PlotCanvas {
 
     if (evt.button !== 0) return;
 
-    if (kind === 'resize') {
+    if (kind === 'crop') {
+      const id = target.getAttr('itemId');
+      const item = this.session.markup.find((entry) => entry.id === id);
+      const node = markupNode(item, this.background.layout);
+      const full = this.uncroppedBox(item, node);
+      const start = [node.x(), node.y(), node.x() + node.width(), node.y() + node.height()];
+      this.drag = { type: 'crop', id, edge: target.getAttr('edge'), full, start, at, startClient: { x: evt.clientX, y: evt.clientY } }; // start: [left, top, right, bottom]
+      this.ui.dragging = true;
+    } else if (kind === 'resize') {
       const id = target.getAttr('itemId');
       const item = this.session.markup.find((entry) => entry.id === id);
       const box = markupNode(item, this.background.layout).getClientRect();
@@ -643,6 +754,8 @@ export class PlotCanvas {
 
     if (drag.type === 'resize') this.resizeItem(drag, at);
 
+    if (drag.type === 'crop') this.cropItem(drag, at);
+
     if (drag.type === 'box') drag.end = at;
     this.render();
   }
@@ -652,7 +765,8 @@ export class PlotCanvas {
     if (!drag || drag.type === 'grab') return; // a grab ends with a click, Enter or Esc
     // A press that didn't move: on empty space or on an item. Double-clicks need two of these.
     this.lastUpWasClick = (drag.type === 'box' && !movedPastTolerance(drag.startClient, event))
-      || (drag.type === 'items' && !drag.moved);
+      || (drag.type === 'items' && !drag.moved)
+      || (drag.type === 'crop' && !movedPastTolerance(drag.startClient, event));
     this.drag = null;
     this.updateCursor();
     this.hideLoupe();
@@ -687,11 +801,20 @@ export class PlotCanvas {
   /** Double-click on empty space adds an item, as long as neither click was part of a drag. */
   onDoubleClick(event) {
     if (!this.background || !this.editsItems() || !this.lastUpWasClick) return;
+    // The first click of this double-click finished cropping: that's all it does.
+    if (performance.now() - (this.cropEndedAt ?? -Infinity) < 600) return;
     const shape = this.shapeAt(event);
+    if (shape?.getAttr('kind') === 'crop') return this.endCrop();
     if (shape?.getAttr('kind') === 'item') {
       // Double-clicking a peak suggests assignments for it; a markup item opens its settings.
       if (this.mode === 'peaks') this.actions.openAssignments(shape.getAttr('itemId'));
-      if (this.mode === 'markup') this.actions.editMarkup(shape.getAttr('itemId'));
+      // An image opens the crop overlay; text and structures open their settings.
+      if (this.mode === 'markup') {
+        const id = shape.getAttr('itemId');
+        const item = this.session.markup.find((entry) => entry.id === id);
+        if (item?.kind === 'image') this.actions.startCrop(id);
+        else this.actions.editMarkup(id);
+      }
       return;
     }
     const at = this.pointer(event);
@@ -786,7 +909,10 @@ export class PlotCanvas {
   updateCursor() {
     let cursor = '';
     const corner = this.resizeCornerAt(this.hover);
+    const cropEdge = this.drag?.type === 'crop' ? this.drag.edge : this.cropHandleAt(this.hover);
+    const CROP_CURSORS = { move: 'move', t: 'ns-resize', b: 'ns-resize', l: 'ew-resize', r: 'ew-resize', tl: 'nwse-resize', br: 'nwse-resize', tr: 'nesw-resize', bl: 'nesw-resize' };
     if (this.drag?.type === 'grab') cursor = 'move';
+    else if (cropEdge && this.ui.cropping !== null) cursor = CROP_CURSORS[cropEdge];
     else if (this.drag?.type === 'resize' || corner) {
       const key = this.drag?.type === 'resize' ? (this.drag.signX === this.drag.signY ? 'tl' : 'tr') : corner;
       cursor = key === 'tl' || key === 'br' ? 'nwse-resize' : 'nesw-resize';

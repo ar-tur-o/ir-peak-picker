@@ -13,7 +13,7 @@ import { toCSV, toMarkdown, toReport } from './export.js';
 import { baselineAt, toAbsorbance, classifyIntensity, descriptorList, INTENSITIES, WIDTHS } from './baseline.js';
 import { makeSampleSpectrum } from './sample.js';
 import { suggestAssignments, assignmentById, assignmentLabel, assignmentGroup, formatBand, SOURCE } from './assignments.js';
-import { MARKUP_COLORS, DEFAULT_TEXT, DEFAULT_PICTURE_WIDTH, pictureFromFile, pictureFromSmiles } from './markup.js';
+import { MARKUP_COLORS, DEFAULT_TEXT, DEFAULT_PICTURE_WIDTH, DEFAULT_STRUCTURE_BACKGROUND, pictureFromFile, pictureFromSmiles } from './markup.js';
 import { renderPlotImage } from './export-image.js';
 
 // A check tick further off than this (% of the axis length) gets a poor-fit warning.
@@ -514,6 +514,7 @@ const App = {
       if (command && key === 'z') { event.preventDefault(); return event.shiftKey ? redo() : undo(); }
       if (command && key === 'y') { event.preventDefault(); return redo(); }
       if (event.key === 'Escape' && ui.assignFor !== null) { ui.assignFor = null; return; }
+      if ((event.key === 'Escape' || event.key === 'Enter') && ui.cropping !== null) { event.preventDefault(); plotCanvas.endCrop(); return; }
       if (!['peaks', 'baseline', 'markup'].includes(session.step)) return;
       if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); deleteItems(ui.selection); }
       if (command && key === 'a') { event.preventDefault(); select((session[itemsKey()] ?? []).map((item) => item.id)); }
@@ -628,7 +629,7 @@ const App = {
     async function addStructure() {
       try {
         const picture = await pictureFromSmiles(smilesInput.value);
-        placePicture({ kind: 'structure', smiles: smilesInput.value.trim(), opacity: 1, ...picture });
+        placePicture({ kind: 'structure', smiles: smilesInput.value.trim(), opacity: 1, ...DEFAULT_STRUCTURE_BACKGROUND, ...picture });
         smilesInput.value = '';
         smilesError.value = '';
       } catch (error) {
@@ -657,6 +658,91 @@ const App = {
         editSmilesError.value = '';
       } catch (error) {
         editSmilesError.value = error.message;
+      }
+    }
+
+    /** Crop an image: the canvas shows the whole picture with handles on the kept part. */
+    function startCrop(id) {
+      select([id]);
+      settings.sidebarOpen = true;
+      ui.cropping = id;
+    }
+    const toggleCrop = (id) => (ui.cropping === id ? plotCanvas.endCrop() : startCrop(id));
+
+    /** Show the whole picture again, keeping it where it was. */
+    function resetCrop(item) {
+      const crop = item.crop;
+      if (!crop) return;
+      const { plot } = rectified.layout;
+      const fullW = item.w / crop.w;                        // share of the plot's width
+      const fullAspect = (item.aspect * crop.w) / crop.h;
+      const fullH = (fullW * plot.w * fullAspect) / plot.h; // share of the plot's height
+      Object.assign(item, { u: item.u - crop.x * fullW, v: item.v + crop.y * fullH, w: fullW, aspect: fullAspect });
+      delete item.crop;
+      histories.markup.commit();
+    }
+
+    // Cropping ends when the image is no longer the one thing selected, or the step changes.
+    watch(() => [ui.selection.join(), session.step], () => {
+      if (ui.cropping !== null && !(session.step === 'markup' && ui.selection.length === 1 && ui.selection[0] === ui.cropping)) {
+        plotCanvas?.endCrop();
+      }
+    });
+
+    // A text item left empty removes itself once it's no longer selected.
+    watch(() => [...ui.selection], (now, before) => {
+      const kept = new Set(now);
+      const empty = new Set(session.markup
+        .filter((item) => item.kind === 'text' && !kept.has(item.id) && before.includes(item.id) && !item.text.trim())
+        .map((item) => item.id));
+      if (!empty.size) return;
+      session.markup = session.markup.filter((item) => !empty.has(item.id));
+      histories.markup.commit();
+    });
+
+    // Layers: the list shows the top layer first; rows are dragged to reorder.
+    const markupLayers = computed(() => [...session.markup].reverse());
+    const layerDrag = reactive({ id: null, over: null, after: false });
+
+    function onLayerDragStart(item, event) {
+      layerDrag.id = item.id;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', markupName(item)); // Firefox only starts a drag with data
+    }
+
+    function onLayerDragOver(item, event) {
+      if (layerDrag.id === null) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      const box = event.currentTarget.getBoundingClientRect();
+      layerDrag.over = item.id;
+      layerDrag.after = event.clientY > box.top + box.height / 2;
+    }
+
+    function onLayerDrop() {
+      const { id, over, after } = layerDrag;
+      onLayerDragEnd();
+      if (id === null || over === null || id === over) return;
+      const shown = markupLayers.value.filter((item) => item.id !== id);
+      const moved = session.markup.find((item) => item.id === id);
+      shown.splice(shown.findIndex((item) => item.id === over) + (after ? 1 : 0), 0, moved);
+      session.markup = shown.reverse();
+      histories.markup.commit();
+    }
+
+    function onLayerDragEnd() {
+      Object.assign(layerDrag, { id: null, over: null, after: false });
+    }
+
+    /** Structures saved before their background was adjustable had a white one drawn in; redraw them. */
+    async function upgradeStructures() {
+      for (const item of session.markup ?? []) {
+        if (item.kind !== 'structure' || item.background !== undefined) continue;
+        try {
+          Object.assign(item, await pictureFromSmiles(item.smiles), DEFAULT_STRUCTURE_BACKGROUND);
+        } catch {
+          Object.assign(item, DEFAULT_STRUCTURE_BACKGROUND);
+        }
       }
     }
 
@@ -725,7 +811,7 @@ const App = {
         session, ui, settings,
         getModels: () => models.value,
         actions: {
-          addItem, select, toggleSelected, openAssignments, editMarkup,
+          addItem, select, toggleSelected, openAssignments, editMarkup, startCrop,
           dragEnded: () => activeHistory.value?.commit(),
         },
         loupe: loupe.value,
@@ -740,6 +826,7 @@ const App = {
         }
       }
       if (!canEnter(session.step)) session.step = session.image ? 'frame' : 'import';
+      await upgradeStructures();
       resetHistories();
       showStep();
       startAutosave();
@@ -765,7 +852,7 @@ const App = {
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
       goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown,
-      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportImageUrl, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
+      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, markupLayers, layerDrag, onLayerDragStart, onLayerDragOver, onLayerDrop, onLayerDragEnd, toggleCrop, resetCrop, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportImageUrl, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,
       formatX, formatY, copyExport, downloadExport, openSettings, closeSettings, startResize, resetSidebar,

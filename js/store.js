@@ -70,6 +70,7 @@ export const ui = reactive({
   dragging: false,      // true while a handle, tick or peak is being dragged (or grabbed)
   grabbing: false,      // true while the selection follows the pointer after pressing G
   assignFor: null,      // id of the peak whose assignment menu is open
+  cropping: null,       // id of the markup image whose crop is being edited
   zoom: 1,              // current canvas zoom (1 = one image pixel per screen pixel)
   storageAvailable: true,
   restored: false,      // true once a saved session has been loaded (or there was none)

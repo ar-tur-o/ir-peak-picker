@@ -104,6 +104,7 @@
         </p>
       </div>
 
+      <p v-cloak v-if="ui.cropping !== null" class="grab-chip">Cropping: drag the handles or the picture. Enter, Esc or a click outside finishes.</p>
       <p v-cloak v-if="ui.grabbing" class="grab-chip">Moving {{ ui.selection.length }}. Click or Enter to drop, Esc to cancel.</p>
       <p v-if="busy" class="busy" v-cloak>{{ busy }}</p>
     </section>
@@ -289,7 +290,7 @@
       <!-- Step 7: Markup -->
       <section v-if="session.step === 'markup'" class="panel">
         <h2>Markup <span class="count">{{ session.markup.length }}</span></h2>
-        <p class="hint"><b>Double-click</b> or press <b>T</b> to add text. <b>Drag</b> to move, or drag a corner of the selected item to resize it. Double-click an item to edit it. <b>Delete</b> removes.</p>
+        <p class="hint"><b>Double-click</b> or press <b>T</b> to add text. <b>Drag</b> to move, or drag a corner of the selected item to resize it. Double-click an item to edit it, or an image to crop it. <b>Delete</b> removes; empty text removes itself.</p>
         <div class="markup-add">
           <button class="ghost" @click="addText">Add text</button>
           <button class="ghost" @click="markupFileInput.click()">Add image…</button>
@@ -306,10 +307,17 @@
           <p class="muted small-text">SMILES is a one-line text form of a structure. Copy it from PubChem or ChemDraw, or paste a picture of the structure instead (Ctrl+V).</p>
         </form>
 
-        <ul v-if="session.markup.length" class="markup-list">
-          <li v-for="item in session.markup" :key="item.id" :class="{ selected: isSelected(item.id) }" @click="clickRow(item.id, $event)">
+        <p v-if="session.markup.length > 1" class="muted small-text layers-hint">Top layer first. Drag a row to move it up or down.</p>
+        <ul v-if="session.markup.length" class="markup-list" @dragleave.self="layerDrag.over = null">
+          <li v-for="item in markupLayers" :key="item.id" draggable="true"
+              :class="{ selected: isSelected(item.id), dragging: layerDrag.id === item.id,
+                        'drop-before': layerDrag.over === item.id && layerDrag.id !== item.id && !layerDrag.after,
+                        'drop-after': layerDrag.over === item.id && layerDrag.id !== item.id && layerDrag.after }"
+              @click="clickRow(item.id, $event)" @dragstart="onLayerDragStart(item, $event)" @dragover="onLayerDragOver(item, $event)"
+              @drop.prevent="onLayerDrop" @dragend="onLayerDragEnd">
             <span class="kind">{{ item.kind === 'text' ? 'T' : item.kind === 'image' ? '▣' : '⌬' }}</span>
             <span class="name">{{ markupName(item) }}</span>
+            <span class="grip" aria-hidden="true">⠿</span>
           </li>
         </ul>
 
@@ -338,9 +346,22 @@
                      @change="updateStructure($event.target.value)" @keydown.enter.prevent="updateStructure($event.target.value)">
             </label>
             <p v-if="selectedMarkup.kind === 'structure' && editSmilesError" class="field-error" role="alert">{{ editSmilesError }}</p>
+            <div v-if="selectedMarkup.kind === 'structure'" class="pair background-row">
+              <label for="markup-background">Background
+                <input id="markup-background" type="color" v-model="selectedMarkup.background">
+              </label>
+              <label for="markup-background-opacity">Background opacity: {{ Math.round(selectedMarkup.backgroundOpacity * 100) }}%
+                <input id="markup-background-opacity" type="range" min="0" max="1" step="0.05" v-model.number="selectedMarkup.backgroundOpacity">
+              </label>
+            </div>
             <label for="markup-opacity">Opacity: {{ Math.round((selectedMarkup.opacity ?? 1) * 100) }}%
               <input id="markup-opacity" type="range" min="0.1" max="1" step="0.05" v-model.number="selectedMarkup.opacity">
             </label>
+            <div v-if="selectedMarkup.kind === 'image'" class="crop-buttons">
+              <button :class="{ primary: ui.cropping === selectedMarkup.id }" :aria-pressed="ui.cropping === selectedMarkup.id"
+                      @click="toggleCrop(selectedMarkup.id)">{{ ui.cropping === selectedMarkup.id ? 'Done cropping' : 'Crop' }}</button>
+              <button v-if="selectedMarkup.crop" @click="resetCrop(selectedMarkup)">Reset crop</button>
+            </div>
           </template>
         </div>
 

@@ -30,6 +30,14 @@ export const MARKUP_COLORS = [
 
 export const DEFAULT_TEXT = { text: 'Text', size: 0.045, color: MARKUP_COLORS[0].value };
 export const DEFAULT_PICTURE_WIDTH = { image: 0.3, structure: 0.22 };
+/** A structure's backing, so it stays readable over the spectrum's lines; colour and opacity can be changed. */
+export const DEFAULT_STRUCTURE_BACKGROUND = { background: '#ffffff', backgroundOpacity: 1 };
+
+/** '#rrggbb' and an opacity (0-1) as a CSS rgba() colour. */
+export function rgba(hex, alpha) {
+  const value = parseInt(hex.slice(1), 16);
+  return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+}
 
 const TEXT_FONT = "'IBM Plex Sans', system-ui, sans-serif";
 
@@ -91,13 +99,25 @@ export function markupNode(item, layout, { onLoad, opacity = 1, detail = 0 } = {
     });
   }
 
+  // `crop` is the part of the picture shown, as fractions of it ({ x, y, w, h }); `w` and
+  // `aspect` describe that part, so a cropped item is laid out like any other.
+  const crop = item.crop ?? { x: 0, y: 0, w: 1, h: 1 };
   const width = item.w * plot.w;
   const height = width * item.aspect;
-  const image = pictureAt(item.src, width * detail, onLoad);
+  const image = pictureAt(item.src, (width / crop.w) * detail, onLoad);
   if (!image) {
     return new Konva.Rect({ x, y, width, height, stroke: '#adb5bd', dash: [6, 4], strokeScaleEnabled: false, opacity });
   }
-  return new Konva.Image({ x, y, width, height, image, opacity: (item.opacity ?? 1) * opacity });
+  const attrs = { x, y, width, height, image, opacity: (item.opacity ?? 1) * opacity, perfectDrawEnabled: false };
+  if (item.crop) {
+    const imageWidth = image.naturalWidth || image.width;
+    const imageHeight = image.naturalHeight || image.height;
+    attrs.crop = { x: crop.x * imageWidth, y: crop.y * imageHeight, width: crop.w * imageWidth, height: crop.h * imageHeight };
+  }
+  if (item.kind === 'structure' && item.background && item.backgroundOpacity > 0) {
+    attrs.fill = rgba(item.background, item.backgroundOpacity);
+  }
+  return new Konva.Image(attrs);
 }
 
 // ---------------------------------------------------------------------------
@@ -137,11 +157,8 @@ export function pictureFromSmiles(smiles) {
       try {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         new SmilesDrawer.SvgDrawer({ width: 400, height: 400, padding: 12 }).draw(tree, svg, 'light', null, false);
-        const [boxX, boxY, boxWidth, boxHeight] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
-        // A white backing, so the drawing stays readable over the spectrum's lines.
-        const backing = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        Object.entries({ x: boxX, y: boxY, width: boxWidth, height: boxHeight, fill: '#ffffff' }).forEach(([key, value]) => backing.setAttribute(key, value));
-        svg.insertBefore(backing, svg.firstChild);
+        const [, , boxWidth, boxHeight] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+        // Transparent: the item's background colour is drawn behind it (see markupNode).
         // Give the SVG a size of its own, so it draws sharply when used as an image.
         const scale = 400 / Math.max(boxWidth, boxHeight);
         svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');

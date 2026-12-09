@@ -25,6 +25,7 @@ import { usesMiddleTick } from './axis.js';
 import { drawRulersAndGuides, RULER } from './rulers.js';
 import { baselineAt } from './baseline.js';
 import { markupNode } from './markup.js';
+import { Pyramid } from './pyramid.js';
 
 const { Konva } = window;
 
@@ -96,9 +97,12 @@ export class PlotCanvas {
     if (this.drag?.type === 'grab') this.endGrab(false);
     this.mode = mode;
     this.updateCursor();
-    this.background = image ? { image, layout } : null;
+    this.background = image ? { image, layout, pyramid: new Pyramid(image) } : null;
     this.imageLayer.destroyChildren();
-    if (image) this.imageLayer.add(new Konva.Image({ image }));
+    if (image) {
+      const { width, height } = this.imageSize();
+      this.imageLayer.add(new Konva.Image({ image, width, height }));
+    }
     this.fit();
   }
 
@@ -188,6 +192,7 @@ export class PlotCanvas {
   render() {
     this.overlay.destroyChildren();
     if (this.background) {
+      this.updateBackgroundDetail();
       if (this.mode === 'frame' && this.session.corners) this.drawFrame();
       if (this.mode === 'xaxis') this.drawTicks('x');
       if (this.mode === 'yaxis') this.drawTicks('y');
@@ -207,6 +212,33 @@ export class PlotCanvas {
     if (this.drag?.type === 'box') this.drawBox();
     this.overlay.batchDraw();
     this.renderScreen();
+  }
+
+  /**
+   * Device pixels per image pixel to draw pictures with: the screen's, or half that while
+   * something is being dragged or panned, so big pictures don't hold up each frame.
+   */
+  detail() {
+    const moving = this.drag && this.drag.type !== 'box';
+    return this.scale * this.overlay.getCanvas().getPixelRatio() * (moving ? 0.5 : 1);
+  }
+
+  /** Draw the scan or plot from the downscaled copy that suits the zoom. */
+  updateBackgroundDetail() {
+    const node = this.imageLayer.findOne('Image');
+    if (!node) return;
+    const source = this.background.pyramid.forWidth(this.imageSize().width * this.detail());
+    if (node.image() !== source) node.image(source);
+  }
+
+  /**
+   * Whether a box (in image pixels) is at least partly on screen, give or take `margin`
+   * screen pixels. Shapes that aren't are skipped when drawing.
+   */
+  onScreen(x, y, width = 0, height = 0, margin = 0) {
+    const topLeft = this.toWorld({ x: -margin, y: -margin });
+    const bottomRight = this.toWorld({ x: this.stage.width() + margin, y: this.stage.height() + margin });
+    return x + width >= topLeft.x && x <= bottomRight.x && y + height >= topLeft.y && y <= bottomRight.y;
   }
 
   /** The steps where items are added, selected and dragged: peaks, baseline anchors or markup. */
@@ -323,6 +355,7 @@ export class PlotCanvas {
     const selected = new Set(this.ui.selection);
     for (const anchor of anchors) {
       const { x, y } = plotToView(layout, anchor.u, anchor.v);
+      if (!this.onScreen(x, y, 0, 0, 20)) continue;
       const size = this.px(selected.has(anchor.id) ? 12 : 10);
       this.overlay.add(new Konva.Rect({
         x: x - size / 2, y: y - size / 2, width: size, height: size,
@@ -344,6 +377,8 @@ export class PlotCanvas {
     for (const point of this.session.points) {
       const { x, y } = plotToView(layout, point.u, point.v);
       const isSelected = selected.has(point.id);
+      // Off screen (leaving room for its label): skip it. A selected one keeps its drop line.
+      if (!isSelected && !this.onScreen(x, y, 0, 0, 80)) continue;
 
       // A selected peak gets a drop line to the baseline: the height intensity is measured from.
       const baseV = isSelected && this.settings.showBaselineInPeaks ? baselineAt(this.session.baseline, point.u) : null;
@@ -383,7 +418,8 @@ export class PlotCanvas {
     const { layout } = this.background;
     const selected = new Set(editable ? this.ui.selection : []);
     for (const item of this.session.markup ?? []) {
-      const node = markupNode(item, layout, { onLoad: () => this.render(), opacity: editable ? 1 : 0.45 });
+      const node = markupNode(item, layout, { onLoad: () => this.render(), opacity: editable ? 1 : 0.45, detail: this.detail() });
+      if (!this.onScreen(node.x(), node.y(), node.width(), node.height())) continue;
       if (!editable) {
         node.listening(false);
         this.overlay.add(node);

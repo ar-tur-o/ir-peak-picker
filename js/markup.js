@@ -15,6 +15,7 @@
 // The canvas and the image export both build their shapes with markupNode(), so the
 // export looks the same as the screen.
 
+import { Pyramid } from './pyramid.js';
 import { plotToView } from './geometry.js';
 
 const { Konva, SmilesDrawer } = window;
@@ -35,7 +36,7 @@ const TEXT_FONT = "'IBM Plex Sans', system-ui, sans-serif";
 // ---------------------------------------------------------------------------
 // Pictures: loaded once and shared, since every redraw builds new shapes.
 
-const pictures = new Map(); // src -> { image, ready }
+const pictures = new Map(); // src -> { image, ready, loaded, pyramid }
 
 /** The loaded <img> for a data URL, or null while it loads (`onLoad` is called when it has). */
 export function pictureFor(src, onLoad) {
@@ -48,11 +49,17 @@ export function pictureFor(src, onLoad) {
     });
     image.src = src;
     entry = { image, ready, loaded: false };
-    ready.then(() => { entry.loaded = true; });
+    ready.then((loaded) => { entry.loaded = true; if (loaded) entry.pyramid = new Pyramid(loaded); });
     pictures.set(src, entry);
   }
   if (!entry.loaded && onLoad) entry.ready.then(onLoad);
   return entry.loaded ? entry.image : null;
+}
+
+/** What to draw for a picture shown `pixels` device pixels wide: a downscaled copy if that is enough. */
+function pictureAt(src, pixels, onLoad) {
+  const image = pictureFor(src, onLoad);
+  return image && pixels ? pictures.get(src).pyramid?.forWidth(pixels) ?? image : image;
 }
 
 /** Wait until every item's picture has loaded (for the export). */
@@ -65,8 +72,10 @@ export const picturesReady = (items) =>
 /**
  * The Konva shape for one item, in view pixels (the straightened plot's pixels).
  * A picture that hasn't loaded yet is a placeholder box; `onLoad` is called once it has.
+ * `detail` is device pixels per view pixel: pictures are drawn from a copy with about that
+ * many pixels. Without it (the image export) the full picture is used.
  */
-export function markupNode(item, layout, { onLoad, opacity = 1 } = {}) {
+export function markupNode(item, layout, { onLoad, opacity = 1, detail = 0 } = {}) {
   const { x, y } = plotToView(layout, item.u, item.v);
   const { plot } = layout;
 
@@ -84,7 +93,7 @@ export function markupNode(item, layout, { onLoad, opacity = 1 } = {}) {
 
   const width = item.w * plot.w;
   const height = width * item.aspect;
-  const image = pictureFor(item.src, onLoad);
+  const image = pictureAt(item.src, width * detail, onLoad);
   if (!image) {
     return new Konva.Rect({ x, y, width, height, stroke: '#adb5bd', dash: [6, 4], strokeScaleEnabled: false, opacity });
   }

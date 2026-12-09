@@ -70,7 +70,7 @@ Then open http://localhost:8000. Libraries load from the jsDelivr CDN, so an int
 | `js/export.js` | CSV, Markdown and report output |
 | `js/export-image.js` | PNG image of the plot with peaks, baseline and markup |
 | `js/markup.js` | Markup items: text, pictures, SMILES structures |
-| `js/pyramid.js` | Downscaled copies of big pictures, so zoomed-out views and drags draw fewer pixels |
+| `js/pyramid.js` | Downscaled copies of big pictures, so zoomed-out views draw fewer pixels |
 | `js/assignments.js` | IR absorption reference table and assignment suggestions (CC BY-NC-SA 4.0, see below) |
 | `js/sample.js` | Generates the sample spectrum |
 

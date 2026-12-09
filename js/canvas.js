@@ -220,13 +220,9 @@ export class PlotCanvas {
     this.renderScreen();
   }
 
-  /**
-   * Device pixels per image pixel to draw pictures with: the screen's, or half that while
-   * something is being dragged or panned, so big pictures don't hold up each frame.
-   */
+  /** Device pixels per image pixel: pictures are drawn from a copy with about this many pixels. */
   detail() {
-    const moving = this.drag && this.drag.type !== 'box';
-    return this.scale * this.overlay.getCanvas().getPixelRatio() * (moving ? 0.5 : 1);
+    return this.scale * this.overlay.getCanvas().getPixelRatio();
   }
 
   /** Draw the scan or plot from the downscaled copy that suits the zoom. */

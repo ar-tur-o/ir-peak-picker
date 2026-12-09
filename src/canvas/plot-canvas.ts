@@ -127,7 +127,7 @@ class KonvaPlotCanvas {
     this.size.height = host.clientHeight;
     this.camera = new Camera([this.imageLayer, this.overlay], (scale) => edits.setZoom(scale));
     this.loupe = new Loupe(elements.loupe, (showing) => edits.setMagnifying(showing));
-    this.pointer = new PrecisionPointer(host, () => this.updateCursor(), () => this.onLockLost());
+    this.pointer = new PrecisionPointer();
     this.nudger = new Nudger(() => {
       this.loupe.hide();
       if (this.read.ui.gesture === 'nudge') edits.setGesture('idle');
@@ -194,7 +194,6 @@ class KonvaPlotCanvas {
 
   destroy() {
     for (const stop of this.cleanup) stop();
-    this.pointer.destroy();
     this.loupe.hide();
     this.stage.destroy();
   }
@@ -329,9 +328,7 @@ class KonvaPlotCanvas {
     window.addEventListener('keydown', (event) => this.onKeyDown(event), { signal });
     window.addEventListener('keyup', (event) => {
       if (event.code === 'Space') this.setSpace(false);
-      if (event.key === 'Shift') this.pointer.setShift(false);
     }, { signal });
-    window.addEventListener('blur', () => this.pointer.setShift(false), { signal });
 
     // Safari reports trackpad pinches as gesture events rather than Ctrl+wheel.
     let gestureScale = 1;
@@ -443,12 +440,10 @@ class KonvaPlotCanvas {
     if (editsSession(gesture)) this.edits.setGesture('drag');
     if (gesture.type !== 'pan') {
       this.pointer.start({ x: event.clientX, y: event.clientY });
-      this.pointer.setShift(event.shiftKey);
     }
   }
 
   private onPointerMove(event: PointerEvent) {
-    this.pointer.observe(event);
     const gesture = this.gesture.value;
     if (!gesture) return;
     if (gesture.type === 'pan') {
@@ -542,7 +537,6 @@ class KonvaPlotCanvas {
       }
       return;
     }
-    if (event.key === 'Shift') this.pointer.setShift(true);
     if (this.gesture.value?.type === 'grab') {
       if (event.key === 'Enter') { event.preventDefault(); this.endGrab(true); }
       if (event.key === 'Escape') { event.preventDefault(); this.endGrab(false); }
@@ -626,11 +620,6 @@ class KonvaPlotCanvas {
     this.updateCursor();
   }
 
-  /** The browser let go of the locked cursor because Esc was pressed: Esc cancels a grab. */
-  private onLockLost() {
-    if (this.gesture.value?.type === 'grab') this.endGrab(false);
-  }
-
   private setSpace(held: boolean) {
     if (this.spaceHeld === held) return;
     this.spaceHeld = held;
@@ -650,8 +639,7 @@ class KonvaPlotCanvas {
     const corner = this.resizeCornerAt(hover);
     const cropEdge = gesture?.type === 'crop' ? gesture.edge : this.cropHandleAt(hover);
     let cursor = '';
-    if (this.pointer.hidesCursor) cursor = 'none'; // precision: watch the point and the magnifier instead
-    else if (gesture?.type === 'grab') cursor = 'move';
+    if (gesture?.type === 'grab') cursor = 'move';
     else if (cropEdge && this.read.ui.cropping !== null) cursor = CROP_CURSORS[cropEdge];
     else if (gesture?.type === 'resize' || corner) {
       const key = gesture?.type === 'resize' ? (gesture.signX === gesture.signY ? 'tl' : 'tr') : corner;

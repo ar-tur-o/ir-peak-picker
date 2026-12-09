@@ -20,9 +20,6 @@ test.describe('Import and Frame', () => {
   });
 
   test('dragging a corner follows the pointer; Shift slows it to a quarter', async ({ app, page }) => {
-    // Headless Chromium grants pointer lock but reports nonsense movement under it, so test the
-    // fallback the app uses when the lock is refused: the cursor is only hidden.
-    await page.evaluate(() => { Element.prototype.requestPointerLock = () => Promise.reject(new Error('refused')); });
     await app.loadSample();
     const zoom = await app.zoom();
     const before = await app.state<{ x: number; y: number }>('session.corners.tl');
@@ -42,7 +39,7 @@ test.describe('Import and Frame', () => {
     await page.keyboard.up('Shift');
     const slowed = await app.state<{ x: number; y: number }>('session.corners.tl');
     expect((slowed.x - middle.x) * zoom).toBeCloseTo(20, 0);
-    await expect(page.locator('.canvas-host')).not.toHaveCSS('cursor', 'none'); // hidden only while Shift is held
+    expect(await page.evaluate(() => document.pointerLockElement)).toBeNull(); // the cursor stays an ordinary cursor
     await page.mouse.up();
 
     await expect(page.locator('.loupe')).toBeHidden();

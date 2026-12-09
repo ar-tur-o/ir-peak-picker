@@ -1,32 +1,34 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { PRECISION, PrecisionPointer } from '../../src/canvas/input/precision';
 
-const move = (x: number, y: number, movementX: number, movementY: number, shiftKey = false) =>
-  ({ clientX: x, clientY: y, movementX, movementY, shiftKey }) as PointerEvent;
-
-let lockElement: Element | null = null;
-Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => lockElement });
-afterEach(() => { lockElement = null; });
+const move = (x: number, y: number, shiftKey = false) => ({ clientX: x, clientY: y, shiftKey }) as PointerEvent;
 
 describe('PrecisionPointer', () => {
-  it('moves a quarter as far with Shift, measured in CSS pixels', () => {
-    const pointer = new PrecisionPointer(document.createElement('div'), () => {}, () => {});
+  it('moves with the cursor, and at a quarter of its speed while Shift is held', () => {
+    const pointer = new PrecisionPointer();
     pointer.start({ x: 100, y: 100 });
-    expect(pointer.follow(move(140, 100, 40, 0, true))).toEqual({ x: 100 + 40 * PRECISION, y: 100 });
+    expect(pointer.follow(move(140, 120))).toEqual({ x: 140, y: 120 });
+    expect(pointer.follow(move(180, 120, true))).toEqual({ x: 140 + 40 * PRECISION, y: 120 });
   });
 
-  it('scales locked movement to CSS pixels when the browser reports device pixels', () => {
-    const element = document.createElement('div');
-    const pointer = new PrecisionPointer(element, () => {}, () => {});
-    // Hovering, unlocked: movementX is twice the cursor's real travel (a 2x screen).
-    for (let i = 1; i <= 20; i++) pointer.observe(move(i * 5, 0, 10, 0));
-    pointer.start({ x: 100, y: 100 });
-    lockElement = element;
-    document.dispatchEvent(new Event('pointerlockchange'));
-    pointer.follow(move(0, 0, 999, 999, true)); // the stray move right after locking is skipped
-    const at = pointer.follow(move(0, 0, 80, 0, true));
-    // 80 device pixels = 40 CSS pixels; with Shift, a quarter of that.
-    expect(at.x).toBeCloseTo(100 + 40 * PRECISION);
+  it('is never tied to where the cursor is: after Shift, the point keeps its distance', () => {
+    const pointer = new PrecisionPointer();
+    pointer.start({ x: 0, y: 0 });
+    pointer.follow(move(100, 0, true)); // the point lags 75 px behind
+    expect(pointer.follow(move(110, 0))).toEqual({ x: 25 + 10, y: 0 });
+  });
+
+  it('ignores browser movementX/Y entirely, so every browser moves the same', () => {
+    const pointer = new PrecisionPointer();
+    pointer.start({ x: 0, y: 0 });
+    const event = { clientX: 40, clientY: 0, movementX: 999, movementY: 999, shiftKey: true } as PointerEvent;
+    expect(pointer.follow(event)).toEqual({ x: 10, y: 0 });
+  });
+
+  it('for G, measures from the next move, wherever the cursor really is', () => {
+    const pointer = new PrecisionPointer();
+    pointer.start({ x: 50, y: 50 }, true);
+    expect(pointer.follow(move(500, 500))).toEqual({ x: 50, y: 50 });
+    expect(pointer.follow(move(520, 500))).toEqual({ x: 70, y: 50 });
   });
 });

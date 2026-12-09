@@ -62,7 +62,7 @@ Inside, the concerns are split:
 | `camera.ts` | Zoom and pan: screen ↔ world coordinates |
 | `scene/` | What is drawn: frame, ticks, baseline, points, markup, selection box, rulers. One file per part |
 | `input/gestures.ts` | What a press starts, and how each gesture moves things |
-| `input/precision.ts` | Shift for fine control, the hidden and locked cursor |
+| `input/precision.ts` | Shift for fine control: the point moves by the cursor's movement times the speed |
 | `input/nudge.ts` | Arrow keys: step size, speed-up when held, settling |
 | `loupe.ts` | The magnifier |
 | `theme.ts` | Canvas colors from the CSS theme variables |

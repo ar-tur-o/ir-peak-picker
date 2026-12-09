@@ -6,6 +6,8 @@ A browser app for reading peaks off a scanned or photographed IR spectrum. You m
 
 Everything runs in the browser. Images and data are not uploaded anywhere.
 
+**Use it online:** https://ar-tur-o.github.io/ir-peak-picker/ (published from `main` after every check passes).
+
 ## Workflow
 
 1. **Import:** drop, choose or paste an image. A built-in sample spectrum is available for trying the app.

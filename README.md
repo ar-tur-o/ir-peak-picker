@@ -20,7 +20,7 @@ Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are
 
 ## Controls
 
-Designed to work on a laptop trackpad as well as with a mouse. The canvas shows a card listing the controls for the current step; turn it on and off with **Toggle Controls** in the canvas toolbar or `?` (it starts hidden on narrow screens).
+Designed to work on a laptop trackpad as well as with a mouse. The canvas shows a card listing the controls for the current step; close it with its × and open it again with the **Controls** button in the bottom-left corner, or press `?` (it starts hidden on narrow screens).
 
 | Action | Control |
 |---|---|
@@ -35,8 +35,8 @@ Designed to work on a laptop trackpad as well as with a mouse. The canvas shows 
 | Move the selection | Drag it, or press `G` and move the pointer: click or Enter drops, Esc cancels |
 | Delete | Delete or Backspace |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z, or the toolbar |
-| Show / hide the sidebar | Ctrl+\\ or the toolbar |
-| Show / hide the controls card | `?` or Toggle Controls in the toolbar |
+| Show / hide the sidebar | Ctrl+\\, the × in its corner, or the sidebar button top right |
+| Show / hide the controls card | `?`, the × on the card, or Controls (bottom left) |
 
 ## Interface conventions
 

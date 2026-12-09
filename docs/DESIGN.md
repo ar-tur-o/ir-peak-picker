@@ -15,7 +15,7 @@ How the IR Peak Picker interface is put together, and the rules a new feature fo
 | Colors | White panels (`--panel`), graphite ink (`--ink`), a paper-grey bed under the canvas (`--bed`). Teal (`--teal`) means calibration, focus and links. Orange (`--accent`) means peaks and selection, and nothing else. Warning yellow and danger red appear only in callouts and field errors. |
 | Themes | Light and dark, chosen in Settings → Appearance: Device (the default, follows the system), Light or Dark. Every color is a `light-dark()` variable in `:root`; never hard-code a color in a rule. Colors drawn on the canvas come from the same variables (see `canvas.js`). |
 | Type | IBM Plex Sans for text, IBM Plex Mono for every number, unit value and key cap. |
-| Spelling | American English (color, labeled, center), sentence case for titles, labels and buttons. One exception: **Toggle Controls**, the toolbar button. |
+| Spelling | American English (color, labeled, center), sentence case for titles, labels and buttons. |
 
 ## Layout
 
@@ -26,9 +26,9 @@ The work area under the header has two layers.
 
 | Card | Where | Notes |
 |---|---|---|
-| Toolbar | Top left, inside the rulers when they show | Undo/redo, zoom, Fit, Toggle Controls, sidebar. Pinned, so it never moves when the sidebar opens, closes or resizes. |
-| Controls card | Directly under the toolbar, left-aligned | What the canvas responds to in this step. Clicks pass through it. |
-| Sidebar | Right edge, full height; just below the top ruler when rulers show, level with the toolbar | Resizable by dragging its left edge; double-click resets. Ctrl+\\ or the toolbar shows and hides it. |
+| Toolbar | Top left, inside the rulers when they show | Undo/redo, zoom, Fit. Nothing else: panels open and close from their own corners. |
+| Controls card | Bottom left, inside the left ruler when it shows | What the canvas responds to in this step. Clicks pass through it, except on its ×. Closed, it leaves a **Controls** button in the same corner. Steps aside while the magnifier shows. |
+| Sidebar | Right edge, full height; just below the top ruler when rulers show, level with the toolbar | Resizable by dragging its left edge; double-click resets. Its × closes it and leaves an icon button in the top-right corner, where the × was. Ctrl+\\ toggles it. |
 | Menus over the canvas (Possible assignments) | Next to what they belong to, never under the sidebar | Placed in the uncovered part of the canvas. |
 | Drop card (Import) | Centered in the uncovered part | |
 
@@ -37,6 +37,12 @@ The work area under the header has two layers.
 **The camera stays put.** Opening, closing or resizing the sidebar, and resizing the window, never move or rescale the view. The view only fits itself when an image is first shown, when a step asks for it, or when the user presses Fit or `0`.
 
 **Exception: Export.** The preview can't be panned, so the sidebar docks as a solid column beside it (`.work.docked`), with a plain divider.
+
+**Open and close.** A floating panel that can be closed has an × in its top-right corner. Closing it leaves a small button in the same corner of the canvas (an icon for the sidebar, the word "Controls" for the controls card), so opening and closing happen in the same spot. Every one also has a key (Ctrl+\\, `?`), named in the button's tooltip.
+
+**All four corners are pinned.** Toolbar top left, controls bottom left, the sidebar (or its button) top right, measured from the canvas edges and the rulers, never from each other. Nothing jumps when the sidebar opens, closes or resizes.
+
+**The magnifier** (loupe) shows while a frame corner or axis tick is dragged. It is centered on the handle being placed (the corner, or where the tick line meets its axis), not on the pointer, and sits in the bottom corner of the uncovered part away from the pointer. While it shows, the controls card and its button are hidden.
 
 **Narrow screens (760px and under).** The canvas is on top and the sidebar is an ordinary solid section below it. Nothing floats over the canvas except the toolbar, controls card and menus. The controls card starts hidden.
 
@@ -81,7 +87,7 @@ Shared pieces:
 
 - Its rows come from `CONTROLS[step]` followed by `VIEW_CONTROLS` in `app.js`. A new canvas gesture adds a row there, in the same commit.
 - Each row is an action ("Move") and how ("Drag · [G], then click"). `[Key]` becomes a key cap, `·` separates alternatives, and the modifier is Ctrl or ⌘ depending on the platform.
-- It is shown on steps with a canvas, not on Import or Export. `?` or **Toggle Controls** shows and hides it, and the choice is saved (`settings.showControls`; `null` means on for wide screens).
+- It is shown on steps with a canvas, not on Import or Export. Its ×, the **Controls** button or `?` hides and shows it, and the choice is saved (`settings.showControls`; `null` means on for wide screens).
 
 ## Messages
 
@@ -97,7 +103,7 @@ Write messages as what happened, then what to do. No "Error:", no exclamation ma
 ## Checklist for a new feature
 
 - [ ] It reuses a pattern above, or this file is updated with the new one.
-- [ ] Floating over the canvas? `.glass`, the float gap and radius, placed in the uncovered part.
+- [ ] Floating over the canvas? `.glass`, the float gap and radius, pinned to a corner, placed in the uncovered part. Closable panels close with an × and leave a button in the same corner.
 - [ ] Panels keep the order title → instructions → content → callouts → next button.
 - [ ] New canvas gestures are listed in the controls card.
 - [ ] Colors come from variables and work in light and dark.

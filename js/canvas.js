@@ -743,16 +743,20 @@ export class PlotCanvas {
 
     if (drag.type === 'corner') {
       const { width, height } = this.imageSize();
-      this.session.corners[drag.key] = { x: clamp(at.x, 0, width), y: clamp(at.y, 0, height) };
-      this.showLoupe(at, event);
+      const corner = { x: clamp(at.x, 0, width), y: clamp(at.y, 0, height) };
+      this.session.corners[drag.key] = corner;
+      this.showLoupe(corner, event);
     }
 
     if (drag.type === 'tick') {
       const { u, v } = viewToPlot(this.background.layout, at.x, at.y);
       const limit = this.settings.marginPercent / 100;
       const pos = drag.axis === 'x' ? u : v;
-      this.session.axes[drag.axis].ticks[drag.index].pos = clamp(pos, -limit, 1 + limit);
-      this.showLoupe(at, event);
+      const tickPos = clamp(pos, -limit, 1 + limit);
+      this.session.axes[drag.axis].ticks[drag.index].pos = tickPos;
+      // Magnify where the tick meets its axis (its handle), not the pointer, which may be anywhere along the line.
+      const handle = drag.axis === 'x' ? plotToView(this.background.layout, tickPos, 0) : plotToView(this.background.layout, 0, tickPos);
+      this.showLoupe(handle, event);
     }
 
     if (drag.type === 'items') {
@@ -957,7 +961,7 @@ export class PlotCanvas {
   }
 
   // -------------------------------------------------------------------------
-  // Loupe: a magnified view of the spot under a handle while it is dragged.
+  // Loupe: a magnified view of the handle being dragged (centered on the handle, not the pointer).
 
   showLoupe(at, event) {
     const canvas = this.loupe;
@@ -983,10 +987,12 @@ export class PlotCanvas {
     canvas.style.left = pointerOnRight ? 'var(--float-gap)' : '';
     canvas.style.right = pointerOnRight ? '' : `calc(${this.coveredRight()}px + var(--float-gap))`;
     canvas.hidden = false;
+    this.ui.magnifying = true;
   }
 
   hideLoupe() {
     if (this.loupe) this.loupe.hidden = true;
+    this.ui.magnifying = false;
   }
 }
 

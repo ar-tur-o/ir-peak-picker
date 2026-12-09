@@ -90,7 +90,7 @@ How the code is organized, and the rules for state, are in [docs/ARCHITECTURE.md
 | `src/styles` | The stylesheet, split by area |
 | `docs/DESIGN.md` | Design guide: layout, panels, buttons, wording |
 
-Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [d3-array and d3-scale](https://d3js.org), [localForage](https://localforage.github.io/localForage/), [SmilesDrawer](https://github.com/reymond-group/smilesDrawer) (MIT), and the [IBM Plex](https://github.com/IBM/plex) fonts (OFL), bundled through Fontsource.
+Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [d3-array and d3-scale](https://d3js.org), [localForage](https://localforage.github.io/localForage/), [SmilesDrawer](https://github.com/reymond-group/smilesDrawer) (MIT), and the [IBM Plex](https://github.com/IBM/plex) fonts (OFL), bundled through Fontsource. The site icon is adapted from [Lucide](https://lucide.dev)'s `chart-bell-curve` (ISC, see `public/LICENSE-lucide.txt`).
 
 ## Limitations
 

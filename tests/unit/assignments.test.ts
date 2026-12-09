@@ -53,8 +53,10 @@ describe('matching a peak', () => {
     expect(evaluate(broad, 1780, { width: 'broad' }).fit.shapeMismatch).toBe(false);
   });
 
-  it('ranks by agreement, then fit, then the narrower band', () => {
+  it('ranks by fit to the peak, then agreement, then the narrower band', () => {
     expect(suggestAssignments(catalogue, 1785).map((s) => s.entry.id)).toEqual(['x', 'broad-one', 'wide']);
+    // A weak peak: x (m–s, two sources) and broad-one (s) disagree; wide gives no intensity, so it fits best.
+    expect(suggestAssignments(catalogue, 1785, { intensity: 'w' }).map((s) => s.entry.id)).toEqual(['wide', 'x', 'broad-one']);
     expect(suggestAssignments(catalogue, 1750).map((s) => s.entry.id)).toEqual(['wide']);
     expect(suggestAssignments(catalogue, 5000)).toEqual([]);
   });
@@ -82,5 +84,11 @@ describe('with the real data', () => {
     const ketone = suggestions.find((s) => s.entry.id === 'c=o-stretching-aliphatic-ketone-or-cyclohexanone-or-cyclopentenone')!;
     expect(ketone.agreement).toEqual({ supporting: 2, total: 2 });
     expect(suggestions[0].agreement.supporting).toBe(2);
+    // The weak aromatic overtone (2000–1650, both sources) covers 1715 too, but ranks below a
+    // strong carbonyl that only one source lists, since it disagrees with the peak's intensity.
+    const ids = suggestions.map((s) => s.entry.id);
+    const carbonyl = ids.indexOf('c=o-stretching-carbonyl'); // OpenStax only
+    expect(carbonyl).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf('c-h-bending-aromatic-compound-overtone')).toBeGreaterThan(carbonyl);
   });
 });

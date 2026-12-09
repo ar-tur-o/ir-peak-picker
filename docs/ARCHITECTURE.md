@@ -78,7 +78,7 @@ The reference data (`src/data/assignments`) has three layers:
 2. **Sources** (one JSON file each): a header (title, licence, URL, date) and rows giving the source's own bands, intensity and shape, each tagged with a catalogue id.
 3. **At load** (`domain/assignment-data.ts`): rows are grouped into one `Citation` per source per entry (`buildCatalogue`).
 
-`suggestAssignments` evaluates every entry against a peak: an entry is suggested if any source's band contains it (most inclusive), and ranked by how many sources agree, then by disagreements with the peak's intensity and width, then by distance and band width. Sources are never ranked against each other; each keeps its own numbers.
+`suggestAssignments` evaluates every entry against a peak: an entry is suggested if any source's band contains it (most inclusive), and ranked by disagreements with the peak's intensity and width, then by how many sources agree, then by distance and band width. Sources are never ranked against each other; each keeps its own numbers.
 
 A peak stores `assignments: string[]`, catalogue ids with the main one first. Saved work from before (`assignment: string | null`) is migrated in `migrateSession`. Peak rows carry the resolved `Assignment`s; the exports format them (labels, a Sources column, and the References box).
 

@@ -97,7 +97,7 @@ Libraries: [Vue 3](https://vuejs.org), [Konva](https://konvajs.org), [d3-array a
 
 - Accuracy depends on the scan's resolution and on how carefully the frame, ticks and peaks are placed. Peaks are placed by hand; there is no automatic peak detection.
 - Peak width and notes are entered by hand; only intensity is calculated.
-- Suggested assignments are a lookup of typical ranges, not an identification. Ranges overlap, especially below 1500 cm⁻¹, so check a suggestion against the rest of the spectrum. The reference data comes from two textbook tables (LibreTexts and OpenStax); an entry is suggested if either places the peak in its range, and ranks higher when both do.
+- Suggested assignments are a lookup of typical ranges, not an identification. Ranges overlap, especially below 1500 cm⁻¹, so check a suggestion against the rest of the spectrum. The reference data comes from two textbook tables (LibreTexts and OpenStax); an entry is suggested if either places the peak in its range. Entries that fit the peak's intensity and width come first; among those, entries both sources agree on rank higher.
 - Structures come only from SMILES; there is no drawing editor or name lookup. Pictures are stored with the spectrum in the browser, so very large ones use storage.
 - Saved work lives in one browser. It does not sync between devices.
 - Touch screens are not supported.

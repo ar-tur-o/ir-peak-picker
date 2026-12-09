@@ -221,8 +221,9 @@ const mismatches = ({ fit }: AssignmentSuggestion) => Number(fit.intensityMismat
 
 /**
  * Entries with a band at this wavenumber (in any source, within the margin), best first:
- * more sources agreeing, then fewer disagreements with the peak's intensity and width,
- * then closer to a band, then a narrower band.
+ * fewer disagreements with the peak's intensity and width, then more sources agreeing,
+ * then closer to a band, then a narrower band. A close match to the peak counts first:
+ * the sources mostly agree on the numbers, so agreement only breaks ties.
  *
  * `wavenumber` is in cm⁻¹; `peak` has its intensity (s/m/w) and width (broad/medium/sharp), if known.
  */
@@ -230,8 +231,8 @@ export function suggestAssignments(catalogue: readonly Assignment[], wavenumber:
   return catalogue
     .map((assignment) => evaluate(assignment, wavenumber, peak))
     .filter((suggestion) => suggestion.supporting.length > 0)
-    .sort((a, b) => b.agreement.supporting - a.agreement.supporting
-      || mismatches(a) - mismatches(b)
+    .sort((a, b) => mismatches(a) - mismatches(b)
+      || b.agreement.supporting - a.agreement.supporting
       || a.fit.distance - b.fit.distance
       || narrowestSupportingBand(a, wavenumber) - narrowestSupportingBand(b, wavenumber));
 }

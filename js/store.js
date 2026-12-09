@@ -52,6 +52,7 @@ export const DEFAULT_SETTINGS = {
   strongPercent: 50,
   weakPercent: 20,
   checkTick: true,        // linear and log axes take a middle tick that checks the chosen scale
+  theme: 'device',          // 'device' (follow the system) | 'light' | 'dark'
   sidebarWidth: 460,
   sidebarOpen: true,
   showControls: null,       // the controls card on the canvas; null: shown unless the window is narrow

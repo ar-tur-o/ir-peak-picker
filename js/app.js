@@ -21,6 +21,7 @@ const WARN_PERCENT = 1.5;
 
 // Matches --float-gap in app.css: the space around every floating card.
 const FLOAT_GAP = 8;
+const THEMES = [{ id: 'device', label: 'Device' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }];
 // The controls card on the canvas: what each step's canvas responds to.
 // In the second column, [Key] is drawn as a key cap and · separates alternatives.
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -525,6 +526,17 @@ const App = {
       event.preventDefault();
       tabs.scrollLeft += event.deltaY;
     }
+    // Theme: 'device' leaves color-scheme to the system; light or dark pins it (see :root[data-theme] in app.css).
+    // Applied synchronously so the canvas, which reads the CSS colors when it draws, redraws in the new theme.
+    watch(() => settings.theme, (theme) => {
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem('irpp-theme', theme); } catch { /* storage blocked: the theme still applies once settings load */ }
+      plotCanvas?.render();
+    }, { immediate: true, flush: 'sync' });
+    // A system switch in Device mode changes the CSS colors without touching the state: redraw the canvas for it.
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => plotCanvas?.render());
+
     const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
     // Export docks the sidebar beside its preview (nothing there pans); every other step floats it over the canvas.
     const sidebarDocked = computed(() => session.step === 'export');
@@ -959,7 +971,7 @@ const App = {
       // constants
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
-      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, sidebarDocked, controlsShown, toggleControls, controls, hasCanvas, rulersShown,
+      goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, sidebarDocked, THEMES, controlsShown, toggleControls, controls, hasCanvas, rulersShown,
       isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, markupLayers, layerDrag, onLayerDragStart, onLayerDragOver, onLayerDrop, onLayerDragEnd, toggleCrop, resetCrop, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportStack, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,

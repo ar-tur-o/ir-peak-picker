@@ -13,7 +13,7 @@ How the IR Peak Picker interface is put together, and the rules a new feature fo
 | | |
 |---|---|
 | Colors | White panels (`--panel`), graphite ink (`--ink`), a paper-grey bed under the canvas (`--bed`). Teal (`--teal`) means calibration, focus and links. Orange (`--accent`) means peaks and selection, and nothing else. Warning yellow and danger red appear only in callouts and field errors. |
-| Themes | Light and dark. Every color is a `light-dark()` variable in `:root`; never hard-code a color in a rule. Colors drawn on the canvas come from the same variables (see `canvas.js`). |
+| Themes | Light and dark, chosen in Settings → Appearance: Device (the default, follows the system), Light or Dark. Every color is a `light-dark()` variable in `:root`; never hard-code a color in a rule. Colors drawn on the canvas come from the same variables (see `canvas.js`). |
 | Type | IBM Plex Sans for text, IBM Plex Mono for every number, unit value and key cap. |
 | Spelling | American English (color, labeled, center), sentence case for titles, labels and buttons. One exception: **Toggle Controls**, the toolbar button. |
 

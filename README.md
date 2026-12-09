@@ -16,7 +16,7 @@ Everything runs in the browser. Images and data are not uploaded anywhere.
 6. **Markup:** add notes to the plot: text, pictures (choose a file or paste one), and chemical structures typed as [SMILES](https://en.wikipedia.org/wiki/Simplified_molecular-input_line-entry_system) (e.g. `CC(=O)c1ccccc1`), drawn with SmilesDrawer. Items can be moved, resized and recolored; a structure's background color and opacity can be set, and images can be cropped. The sidebar lists the items as layers, top first: drag a row to reorder them. A text item left empty removes itself. Markup is shown faintly while picking peaks (can be turned off in Settings).
 7. **Export:** CSV, an aligned Markdown table, a report line such as `IR (cm⁻¹): 3340 (m, br), 1715 (s)`, or an image (PNG) of the straightened plot. For CSV and Markdown, each column can be switched on or off, including the baseline value under each peak and the assignment. For the image, peak markers, peak labels (wavenumber, or wavenumber and assignment), the baseline and the markup can each be switched on or off, at 1×, 2× or 3× resolution; the preview shows and hides each one instantly.
 
-Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. Units, decimals, intensity thresholds and display options are set in Settings.
+Rulers, cursor guides, undo/redo for each step and autosave (in the browser) are included. The theme (Device, Light or Dark), units, decimals, intensity thresholds and display options are set in Settings.
 
 ## Controls
 

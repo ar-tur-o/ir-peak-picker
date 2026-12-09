@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/app.css">
+  <!-- Apply a saved Light or Dark theme before the page paints (settings themselves load later, from IndexedDB) -->
+  <script>try { const t = localStorage.getItem('irpp-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
 </head>
 <body>
 <div id="app" class="app">
@@ -458,6 +460,14 @@
   <dialog ref="settingsDialog" class="modal" v-cloak @click.self="closeSettings">
     <form method="dialog" @submit.prevent="closeSettings">
       <h2>Settings</h2>
+
+      <h3>Appearance</h3>
+      <span class="label-text" id="theme-label">Theme</span>
+      <div class="segmented wide" role="group" aria-labelledby="theme-label">
+        <button v-for="option in THEMES" :key="option.id" type="button" :class="{ on: settings.theme === option.id }"
+                :aria-pressed="settings.theme === option.id" @click="settings.theme = option.id">{{ option.label }}</button>
+      </div>
+      <p class="help">Device follows your system's light or dark setting.</p>
 
       <h3>Defaults for new spectra</h3>
       <div class="pair">

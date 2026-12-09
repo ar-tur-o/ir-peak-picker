@@ -534,8 +534,10 @@ const App = {
       try { localStorage.setItem('irpp-theme', theme); } catch { /* storage blocked: the theme still applies once settings load */ }
       plotCanvas?.render();
     }, { immediate: true, flush: 'sync' });
-    // A system switch in Device mode changes the CSS colors without touching the state: redraw the canvas for it.
+    // In Device mode the colors can change without the state changing: the system switches, or the artifact
+    // viewer sets a new inline color-scheme on <html>. Redraw the canvas for either.
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => plotCanvas?.render());
+    new MutationObserver(() => plotCanvas?.render()).observe(document.documentElement, { attributeFilter: ['style'] });
 
     const toggleSidebar = () => { settings.sidebarOpen = !settings.sidebarOpen; };
     // Export docks the sidebar beside its preview (nothing there pans); every other step floats it over the canvas.

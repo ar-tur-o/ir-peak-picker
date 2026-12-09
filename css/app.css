@@ -26,8 +26,9 @@
   --float-radius: 8px;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-:root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] { color-scheme: dark; }
+/* The Theme setting. !important because the artifact viewer sets an inline color-scheme on <html> to match its own theme. */
+:root[data-theme=light] { color-scheme: light !important; }
+:root[data-theme=dark] { color-scheme: dark !important; }
 
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; }

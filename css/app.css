@@ -112,6 +112,9 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px sol
 .side { overflow-y: auto; padding: 16px; }
 /* Floating: over the right of the canvas. Opening, closing or resizing it never moves the canvas. */
 .work.floating .side { position: absolute; z-index: 4; top: var(--float-gap); right: var(--float-gap); bottom: var(--float-gap); width: var(--side-w, 340px); }
+/* With rulers showing, it starts just below the top ruler instead of covering it */
+.work.floating.clear-rulers .side { top: calc(24px + var(--float-gap)); }
+.work.floating.clear-rulers .resizer { top: calc(24px + var(--float-gap) + var(--float-radius)); }
 /* Docked (Export): a plain column beside the preview */
 .work.docked .side { background: var(--panel); }
 /* Panel anatomy, top to bottom: title (with a count or subtitle), plain-text instructions,

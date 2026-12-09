@@ -26,7 +26,7 @@
 
   <!-- The canvas fills the work area and everything else floats over it (frosted .glass cards), except on Export,
        where the sidebar docks beside the preview. See docs/DESIGN.md. -->
-  <main class="work" :class="{ floating: !sidebarDocked, docked: sidebarDocked, 'side-open': settings.sidebarOpen }" :style="{ '--side-w': settings.sidebarWidth + 'px' }">
+  <main class="work" :class="{ floating: !sidebarDocked, docked: sidebarDocked, 'side-open': settings.sidebarOpen, 'clear-rulers': rulersShown && hasCanvas }" :style="{ '--side-w': settings.sidebarWidth + 'px' }">
     <section class="stage">
       <div ref="canvasHost" class="canvas-host"></div>
       <canvas ref="loupe" class="loupe" width="168" height="168" hidden></canvas>

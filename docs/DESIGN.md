@@ -28,7 +28,7 @@ The work area under the header has two layers.
 |---|---|---|
 | Toolbar | Top left, inside the rulers when they show | Undo/redo, zoom, Fit, Toggle Controls, sidebar. Pinned, so it never moves when the sidebar opens, closes or resizes. |
 | Controls card | Directly under the toolbar, left-aligned | What the canvas responds to in this step. Clicks pass through it. |
-| Sidebar | Right edge, full height | Resizable by dragging its left edge; double-click resets. Ctrl+\\ or the toolbar shows and hides it. |
+| Sidebar | Right edge, full height; just below the top ruler when rulers show, level with the toolbar | Resizable by dragging its left edge; double-click resets. Ctrl+\\ or the toolbar shows and hides it. |
 | Menus over the canvas (Possible assignments) | Next to what they belong to, never under the sidebar | Placed in the uncovered part of the canvas. |
 | Drop card (Import) | Centered in the uncovered part | |
 

@@ -26,8 +26,6 @@ export interface Step {
   rulers: boolean;
   /** The step can't be used without the sidebar, so entering it opens the sidebar. */
   needsSidebar: boolean;
-  /** The sidebar is docked beside the work area rather than floating over the canvas. */
-  docksSidebar: boolean;
   requires: Requirement;
   /** The controls card: what the canvas responds to. In `how`, [Key] is a key cap and · separates alternatives. */
   controls: readonly Control[];
@@ -55,7 +53,7 @@ export const COMMON_CONTROLS: readonly Control[] = [
   control('Undo / redo', `[${MOD}+Z] · [${MOD}+Shift+Z]`),
 ];
 
-const base = { rulers: false, needsSidebar: false, docksSidebar: false, controls: [] } as const;
+const base = { rulers: false, needsSidebar: false, controls: [] } as const;
 
 export const STEPS: readonly Step[] = [
   { ...base, id: 'import', label: 'Import', canvas: 'none', requires: 'nothing' },
@@ -86,7 +84,7 @@ export const STEPS: readonly Step[] = [
       control('Resize', 'Drag a corner'), ...SELECT_CONTROLS,
     ],
   },
-  { ...base, id: 'export', label: 'Export', canvas: 'none', needsSidebar: true, docksSidebar: true, requires: 'calibration' },
+  { ...base, id: 'export', label: 'Export', canvas: 'none', needsSidebar: true, requires: 'calibration' },
 ];
 
 const byId = new Map(STEPS.map((step) => [step.id, step]));

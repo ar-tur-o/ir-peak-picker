@@ -1,5 +1,5 @@
-// Where things go on screen: whether the sidebar floats or docks, how much of the canvas it
-// covers, and which floating controls show. Shared by the whole app (one instance).
+// Where things go on screen: how much of the canvas the sidebar covers, and which floating
+// controls show. Shared by the whole app (one instance).
 
 import { computed, ref } from 'vue';
 import type { Covered } from '../../canvas/context';
@@ -15,12 +15,6 @@ narrowQuery.addEventListener('change', () => { narrow.value = narrowQuery.matche
 /** Narrow windows show the sidebar as a sheet along the bottom of the canvas. */
 export const isNarrow = computed(() => narrow.value);
 
-/**
- * Export docks the sidebar beside its preview (nothing there pans); other steps float it over the canvas.
- * Narrow windows have no room beside anything, so the sheet floats there on every step.
- */
-export const sidebarDocked = computed(() => currentStep.value.docksSidebar && !narrow.value);
-
 /** The sheet's height as laid out (SideBar measures it), for the part of the canvas it hides. */
 const sheetHeight = ref(0);
 export function setSheetHeight(height: number) {
@@ -33,7 +27,7 @@ export function setSheetHeight(height: number) {
  * menus and the floating controls keep to the rest.
  */
 export const covered = computed<Covered>(() => {
-  if (!settings.sidebarOpen || sidebarDocked.value) return { right: 0, bottom: 0 };
+  if (!settings.sidebarOpen) return { right: 0, bottom: 0 };
   return narrow.value
     ? { right: 0, bottom: sheetHeight.value }
     : { right: settings.sidebarWidth + 2 * LAYOUT.floatGap, bottom: 0 };
@@ -60,7 +54,7 @@ export function toggleSidebar() {
 export function startSidebarResize(event: PointerEvent) {
   event.preventDefault();
   const move = (moveEvent: PointerEvent) => {
-    const width = window.innerWidth - moveEvent.clientX - (sidebarDocked.value ? 0 : LAYOUT.floatGap);
+    const width = window.innerWidth - moveEvent.clientX - LAYOUT.floatGap;
     const { minWidth, maxShare } = LAYOUT.sidebar;
     settings.sidebarWidth = Math.round(Math.min(window.innerWidth * maxShare, Math.max(minWidth, width)));
   };

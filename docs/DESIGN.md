@@ -36,7 +36,7 @@ The work area under the header has two layers.
 
 **The camera stays put.** Opening, closing or resizing the sidebar, and resizing the window, never move or rescale the view. The view only fits itself when an image is first shown, when a step asks for it, or when the user presses Fit or `0`.
 
-**Exception: Export.** The preview can't be panned, so the sidebar docks as a solid column beside it (`.work.docked`), with a plain divider.
+**Import and Export** have no canvas: the drop area and the export preview fill the part of the work area the sidebar card leaves uncovered (`--cover-right`), so they sit side by side with it. The sidebar floats as on every other step.
 
 **Open and close.** A floating panel that can be closed has an × in its top-right corner. Closing it leaves a small button in the same corner of the canvas (an icon for the sidebar, the word "Controls" for the controls card), so opening and closing happen in the same spot. Every one also has a key (Ctrl+\\, `?`), named in the button's tooltip.
 
@@ -46,7 +46,7 @@ The work area under the header has two layers.
 
 **Precision.** Shift always means *slower*, by the same quarter (`PRECISION` in `src/canvas/input/precision.ts`): dragging and `G` move a quarter as far as the mouse, and Shift+arrow nudges a quarter as far as an arrow. The point moves by the cursor's movement times the speed, never to the cursor's position: the cursor stays an ordinary cursor, and the point lags behind it while Shift is held. Movement is measured from the cursor's positions only, which every browser reports alike; pointer lock is not used, because the raw movement it reports is scaled differently from browser to browser. Nudges are measured in screen pixels at the current zoom (4 per arrow), so a step is always visible and zooming in makes it finer; a held arrow speeds up 2x after 0.5 s and 4x after 1 s. A run of nudges is one undo step. A new draggable thing gets all of this by being a gesture in `src/canvas/input/gestures.ts`: the canvas runs every gesture through the same precision pointer and nudger.
 
-**Narrow screens (760px and under, `LAYOUT.narrowMaxWidth`).** Styles for them hang off the `.app.narrow` class, set from the same constant, never an `@media` query. The canvas still fills the work area; the sidebar is a frosted sheet over its bottom half (`LAYOUT.sheet`), flush with the sides and the bottom, with its top corners rounded. Because the sheet's × is far from the top-right corner, the sidebar button stays there while the sheet is open and toggles it. Fitting, the magnifier, menus and the controls button keep clear of the sheet, as they keep clear of the sidebar card on wide screens. The controls card starts hidden; Export doesn't dock the sidebar.
+**Narrow screens (760px and under, `LAYOUT.narrowMaxWidth`).** Styles for them hang off the `.app.narrow` class, set from the same constant, never an `@media` query. The canvas still fills the work area; the sidebar is a frosted sheet over its bottom half (`LAYOUT.sheet`), flush with the sides and the bottom, with its top corners rounded. Because the sheet's × is far from the top-right corner, the sidebar button stays there while the sheet is open and toggles it. Fitting, the magnifier, menus and the controls button keep clear of the sheet, as they keep clear of the sidebar card on wide screens. The controls card starts hidden.
 
 ## Frosted glass
 

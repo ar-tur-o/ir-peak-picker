@@ -12,12 +12,11 @@
 
 /* Main area */
 .work { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
-.work.docked { grid-template-columns: minmax(0, 1fr) 6px var(--side-w, 340px); }
 .resizer { cursor: col-resize; background: var(--line); border-inline: 2px solid var(--panel); touch-action: none; }
 /* Floating: an invisible grab strip on the sidebar's left edge */
-.work.floating .resizer { position: absolute; z-index: 5; top: calc(var(--float-gap) + var(--float-radius)); bottom: calc(var(--float-gap) + var(--float-radius));
+.work .resizer { position: absolute; z-index: 5; top: calc(var(--float-gap) + var(--float-radius)); bottom: calc(var(--float-gap) + var(--float-radius));
   right: calc(var(--float-gap) + var(--side-w, 340px) - 3px); width: 6px; background: none; border: 0; border-radius: 3px; }
-.work.floating .resizer:hover, body.resizing .work.floating .resizer { background: var(--teal); }
+.work .resizer:hover, body.resizing .work .resizer { background: var(--teal); }
 .resizer:hover, body.resizing .resizer { background: var(--teal); }
 body.resizing { cursor: col-resize; user-select: none; }
 body.resizing .canvas-host { pointer-events: none; }

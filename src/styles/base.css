@@ -4,7 +4,7 @@
    COLOR   white panels, graphite ink, teal for calibration, one orange for peaks and selection
    TYPE    IBM Plex Sans for text, IBM Plex Mono for every number
    LAYOUT  laptop: the canvas fills the work area; sidebar, toolbar, controls and menus float over it as frosted cards.
-           Export docks the sidebar beside its preview instead. Under 760px: canvas on top, sidebar below.
+           Under 760px the sidebar is a frosted sheet along the bottom instead.
            See docs/DESIGN.md */
 
 :root {

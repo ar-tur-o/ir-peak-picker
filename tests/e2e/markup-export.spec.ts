@@ -55,8 +55,11 @@ test.describe('Export', () => {
   });
 
   test('CSV, Markdown and a report line', async ({ app, page }) => {
-    // The sidebar docks beside the preview on Export.
-    await expect(page.locator('main.work')).toHaveClass(/docked/);
+    // The sidebar floats as a rounded card, as on every step, and the preview sits beside it, uncovered.
+    const side = (await page.locator('aside.side').boundingBox())!;
+    const preview = (await page.locator('.export-preview').boundingBox())!;
+    expect(preview.x + preview.width).toBeLessThanOrEqual(side.x);
+    expect(await page.locator('aside.side').evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('8px');
     const csv = await app.exportText();
     expect(csv.split('\n')[0]).toBe('Wavenumber (cm^-1),Transmittance (%T),Baseline (%T),Intensity,Width,Notes,Assignment');
     expect(csv.trim().split('\n')).toHaveLength(3); // header + two rows

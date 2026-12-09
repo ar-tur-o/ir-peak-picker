@@ -30,8 +30,6 @@
 .assign-label:hover { text-decoration: underline; color: var(--ink); }
 .assign-foot a { color: inherit; }
 .assign-foot a:hover { color: var(--ink); }
-.assign-table tbody tr.unexpected:not(.chosen) { opacity: 0.55; }
-.assign-table tbody tr.unexpected:not(.chosen):hover { opacity: 1; }
 .assign-table .rank.in-structure { display: block; color: var(--teal); }
 
 /* Expected compound (Peaks panel) */

@@ -89,11 +89,12 @@ describe('general sources', () => {
 });
 
 describe('with an expected structure', () => {
-  it('ranks the groups the structure contains first, and marks them', () => {
+  it('marks the groups the structure contains, without changing the order', () => {
     const plain = suggestAssignments(catalogue, 1785).map((s) => s.entry.id);
-    expect(plain[0]).toBe('x');
+    expect(plain).toEqual(['x', 'broad-one', 'wide']);
+    // 'wide' fits worst; being in the structure doesn't move it up.
     const withStructure = suggestAssignments(catalogue, 1785, {}, new Set(['wide']));
-    expect(withStructure.map((s) => [s.entry.id, s.expected])).toEqual([['wide', true], ['x', false], ['broad-one', false]]);
+    expect(withStructure.map((s) => [s.entry.id, s.expected])).toEqual([['x', false], ['broad-one', false], ['wide', true]]);
     expect(suggestAssignments(catalogue, 1785)[0].expected).toBeNull();
   });
 });

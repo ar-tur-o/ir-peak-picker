@@ -48,8 +48,6 @@ function citationTitle({ source, rows: cited, general }: Citation): string {
   return [heading, ...about, ...new Set(lines)].join('\n');
 }
 
-/** Whether a row is in the expected compound ('expected'), not in it ('unexpected'), or there's no compound (''). */
-const expectation = (item: AssignmentSuggestion) => (item.expected === null ? '' : item.expected ? 'expected' : 'unexpected');
 
 const supports = (item: AssignmentSuggestion, citation: Citation) => item.supporting.includes(citation);
 const appearance = (item: AssignmentSuggestion) => [formatIntensity(item.intensity), item.shape].filter(Boolean).join(', ') || '–';
@@ -109,7 +107,7 @@ onUnmounted(() => {
         <thead><tr><th>cm⁻¹</th><th>Group</th><th>Compound class</th><th>Appearance</th><th>Sources</th></tr></thead>
         <tbody>
           <tr v-for="item in contents.items" :key="item.entry.id" tabindex="0" role="button"
-              :class="[expectation(item), { chosen: contents.chosen.includes(item.entry.id) }]" :aria-pressed="contents.chosen.includes(item.entry.id)"
+              :class="{ chosen: contents.chosen.includes(item.entry.id) }" :aria-pressed="contents.chosen.includes(item.entry.id)"
               :title="contents.chosen.includes(item.entry.id) ? 'Click to remove this assignment' : 'Click to add this assignment'"
               @mouseenter="highlightAtoms(atomsOf(item.entry.id))" @mouseleave="highlightAtoms([])"
               @click="toggle(item.entry.id)" @keydown.enter.prevent="toggle(item.entry.id)" @keydown.space.prevent="toggle(item.entry.id)">
@@ -141,7 +139,7 @@ onUnmounted(() => {
     <p class="assign-foot">
       Click to add or remove; a peak can have several, the first is the main one. Typical ranges only; confirm with other bands.
       Sources in bold place the peak in their range; hover one for what it says; "general" ones only give the broader group.
-      <template v-if="expectedEntries">Groups in the expected compound come first; the rest are dimmed.</template> From
+      <template v-if="expectedEntries">Groups in the expected compound are marked; the order is by fit to the peak alone.</template> From
       <template v-for="({ source }, i) in SOURCES" :key="source.id">{{ i ? ' and ' : '' }}<a :href="source.url" target="_blank" rel="noopener">{{ source.short }}</a>
         (<a :href="source.licenseUrl" target="_blank" rel="noopener">{{ source.license }}</a>)</template>.
     </p>

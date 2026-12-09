@@ -119,7 +119,7 @@ test.describe('Baseline and peaks', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
   });
-  test('an expected compound: its drawing, the check, and its groups first and highlighted', async ({ app, page }) => {
+  test('an expected compound: its drawing, the check, and its groups marked and highlighted', async ({ app, page }) => {
     await app.loadCalibratedSample();
     await app.goTo('Peaks');
     // The sample's axis: 4000 -> 2000 over 2000 / 5200 of the width, then 2000 -> 400 over the rest.
@@ -142,25 +142,26 @@ test.describe('Baseline and peaks', () => {
     await expect(check.getByRole('heading', { name: 'Not explained by the structure' })).toBeVisible();
     await expect(check.locator('.check-list').last()).toContainText('3400');
 
-    // Its carbonyl groups come first in the suggestions for 1700, and hovering one highlights its atoms.
+    // The suggestions for 1700 mark its carbonyl groups, and hovering one highlights its atoms.
     await app.dblclickPlot(uOf(1700), 0.3);
     const menu = page.getByRole('dialog', { name: 'Suggested assignments' });
-    const first = menu.locator('tbody tr').first();
-    await expect(first).toHaveClass(/\bexpected\b/);
-    await expect(first).toContainText('in expected compound');
-    await expect(menu.locator('tbody tr.unexpected').first()).toBeVisible();
+    const marked = menu.locator('tbody tr').filter({ hasText: 'in expected compound' }).first();
+    await expect(marked).toBeVisible();
+    const order = await menu.locator('tbody tr td:nth-child(3)').allInnerTexts();
     const plain = await drawing.getAttribute('src');
-    await first.hover();
+    await marked.hover();
     expect((await app.state<number[]>('ui.highlightAtoms')).length).toBeGreaterThan(0);
     await expect(drawing).not.toHaveAttribute('src', plain!);
     await page.mouse.move(5, 5);
     expect(await app.state<number[]>('ui.highlightAtoms')).toEqual([]);
 
-    // Cleared, the menu ranks as before, unmarked.
+    // Cleared, nothing is marked, and the order is the same: the structure never reorders.
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Clear the expected compound' }).click();
     await expect(drawing).toHaveCount(0);
     await app.dblclickPlot(uOf(1700), 0.3);
-    await expect(menu.locator('tbody tr.expected, tbody tr.unexpected')).toHaveCount(0);
+    await expect(menu).not.toContainText('in expected compound');
+    const unmarked = await menu.locator('tbody tr td:nth-child(3)').allInnerTexts();
+    expect(unmarked).toEqual(order.map((text) => text.replace(/\s*in expected compound/, '')));
   });
 });

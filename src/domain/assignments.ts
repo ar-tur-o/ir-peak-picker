@@ -264,13 +264,13 @@ const mismatches = ({ fit }: AssignmentSuggestion) => Number(fit.intensityMismat
 
 /**
  * Entries with a band at this wavenumber (in any of their own sources, within the margin),
- * best first: groups the expected structure contains (when there is one), then fewer
- * disagreements with the peak's intensity and width, then more sources agreeing, then closer
+ * best first: fewer disagreements with the peak's intensity and width, then more sources agreeing, then closer
  * to a band, then a narrower band. A close match to the peak counts before agreement: the
  * sources mostly agree on the numbers, so agreement only breaks ties.
  *
  * `wavenumber` is in cm⁻¹; `peak` has its intensity (s/m/w) and width (broad/medium/sharp), if
- * known; `expected` holds the ids of the entries the expected structure contains.
+ * known; `expected` holds the ids of the entries the expected structure contains. It only marks
+ * them: the ranking is by fit to the peak alone, so a structure doesn't steer the choice.
  */
 export function suggestAssignments(
   catalogue: readonly Assignment[], wavenumber: number, peak: PeakDescriptors = {}, expected: ReadonlySet<string> | null = null,
@@ -278,8 +278,7 @@ export function suggestAssignments(
   return catalogue
     .map((assignment) => evaluate(assignment, wavenumber, peak, expected))
     .filter((suggestion) => suggestion.supporting.length > 0)
-    .sort((a, b) => Number(b.expected === true) - Number(a.expected === true)
-      || mismatches(a) - mismatches(b)
+    .sort((a, b) => mismatches(a) - mismatches(b)
       || b.agreement.supporting - a.agreement.supporting
       || a.fit.distance - b.fit.distance
       || narrowestSupportingBand(a, wavenumber) - narrowestSupportingBand(b, wavenumber));

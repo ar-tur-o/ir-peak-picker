@@ -71,7 +71,6 @@ table.peaks { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-
 /* Editor card for the selected items (Peaks, Markup). In Peaks it stays in view while the list scrolls. */
 .editor { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .editor.sticky { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -4px 14px rgb(0 0 0 / 0.08); }
-.side.glass .editor { background: color-mix(in srgb, var(--panel) 70%, transparent); backdrop-filter: blur(14px); }
 .editor-head { font-size: 14px; }
 .editor .pair { margin: 0; align-items: start; }
 .editor .help { margin: -4px 0 0 !important; }

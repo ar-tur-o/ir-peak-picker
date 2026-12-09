@@ -14,7 +14,7 @@ import { baselineAt, toAbsorbance, classifyIntensity, descriptorList, INTENSITIE
 import { makeSampleSpectrum } from './sample.js';
 import { suggestAssignments, assignmentById, assignmentLabel, assignmentGroup, formatBand, SOURCE } from './assignments.js';
 import { MARKUP_COLORS, DEFAULT_TEXT, DEFAULT_PICTURE_WIDTH, DEFAULT_STRUCTURE_BACKGROUND, pictureFromFile, pictureFromSmiles } from './markup.js';
-import { renderPlotImage } from './export-image.js';
+import { IMAGE_LAYERS, visibleLayers, renderLayer, renderPlotImage } from './export-image.js';
 
 // A check tick further off than this (% of the axis length) gets a poor-fit warning.
 const WARN_PERCENT = 1.5;
@@ -417,7 +417,8 @@ const App = {
     async function copyExport() {
       if (exportFormat.value === 'png') {
         try {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportImageBlob })]);
+          // A promise of the image, so the copy still counts as part of the click while it's made.
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': makeExportImage() })]);
           toast('Copied.');
         } catch {
           toast('Copying the image was blocked here. Use Download instead.');
@@ -440,7 +441,12 @@ const App = {
 
     async function downloadExport() {
       const filename = exportFilename.value;
-      const data = exportFormat.value === 'png' ? exportImageBlob : exportText.value;
+      let data;
+      try {
+        data = exportFormat.value === 'png' ? await makeExportImage() : exportText.value;
+      } catch (error) {
+        return toast(error.message);
+      }
       if (!data) return;
       if (!downloads) return downloadWithLink(filename, data);
       try {
@@ -758,15 +764,16 @@ const App = {
     }
 
     // -----------------------------------------------------------------------
-    // Exported picture (PNG): rendered off screen, previewed in the Export tab
+    // Exported picture (PNG). The preview is a stack of canvases, one per layer (see
+    // export-image.js): the Show checkboxes just hide or show a layer, and a layer is drawn
+    // again only when what's on it changes. The PNG itself is made on Copy or Download.
 
-    const exportImageUrl = ref('');   // object URL of the current preview
-    let exportImageBlob = null;
-    let imageJob = 0;
+    const exportStack = ref(null);      // the preview's element
+    const previewLayers = {};           // name -> { key, canvas }
+    let previewJob = 0;
 
-    async function refreshExportImage() {
-      if (session.step !== 'export' || exportFormat.value !== 'png' || !sourceImage || !calibrated.value) return;
-      const job = ++imageJob;
+    /** What the picture is made from. */
+    function imageInput() {
       ensureRectified();
       const { labels } = settings.exportImage;
       const byId = new Map(rows.value.map((row) => [row.id, row]));
@@ -777,26 +784,83 @@ const App = {
         if (row && labels === 'assignment' && row.assignmentGroup) label += `\n${row.assignmentGroup}`;
         return { u: point.u, v: point.v, label };
       });
+      return {
+        image: rectified.canvas, layout: rectified.layout, peaks,
+        baseline: session.baseline, markup: session.markup, margin: settings.marginPercent / 100,
+      };
+    }
+
+    /** The preview's resolution: about the screen's, kept to a few megapixels a layer. */
+    function previewScale(layout) {
+      const budget = Math.sqrt(3e6 / (layout.width * layout.height));
+      return Math.min(window.devicePixelRatio || 1, 2, budget);
+    }
+
+    async function refreshExportPreview() {
+      if (session.step !== 'export' || exportFormat.value !== 'png' || !sourceImage || !calibrated.value) return;
+      const job = ++previewJob;
+      const input = imageInput();
+      const scale = previewScale(input.layout);
+      // What each layer depends on; a layer whose key is unchanged is kept as it is.
+      const keys = {
+        plot: [rectified.key, scale],
+        baseline: [rectified.key, scale, input.baseline, input.margin],
+        markup: [rectified.key, scale, input.markup],
+        markers: [rectified.key, scale, input.peaks.map(({ u, v }) => [u, v])],
+        labels: [rectified.key, scale, input.peaks],
+      };
       try {
-        const blob = await renderPlotImage({
-          image: rectified.canvas, layout: rectified.layout, peaks,
-          baseline: session.baseline, markup: session.markup,
-          margin: settings.marginPercent / 100, options: { ...settings.exportImage },
-        });
-        if (job !== imageJob) return; // a newer one is on its way
-        if (exportImageUrl.value) URL.revokeObjectURL(exportImageUrl.value);
-        exportImageBlob = blob;
-        exportImageUrl.value = URL.createObjectURL(blob);
+        for (const name of IMAGE_LAYERS) {
+          const key = JSON.stringify(keys[name]);
+          if (previewLayers[name]?.key === key) continue;
+          if (name === 'labels' && settings.exportImage.labels === 'none' && previewLayers.labels) continue; // hidden: keep the last labels
+          const canvas = await renderLayer(name, input, scale);
+          if (job !== previewJob) return; // a newer refresh is on its way
+          canvas.removeAttribute('style'); // Konva's own sizing and positioning; the stylesheet places the layers
+          canvas.className = 'export-layer';
+          canvas.dataset.layer = name;
+          previewLayers[name] = { key, canvas };
+        }
       } catch (error) {
         toast(error.message);
       }
+      mountExportPreview();
     }
 
-    let imageTimer = null;
-    watch([exportFormat, () => session.step, () => settings.exportImage, rows, () => session.markup, () => session.baseline], () => {
-      clearTimeout(imageTimer);
-      imageTimer = setTimeout(refreshExportImage, 200);
+    /** Put the layer canvases in the preview (it is rebuilt when the format or step changes) and show the chosen ones. */
+    function mountExportPreview() {
+      const stack = exportStack.value;
+      if (!stack) return;
+      IMAGE_LAYERS.forEach((name, index) => {
+        const canvas = previewLayers[name]?.canvas;
+        if (canvas && stack.children[index] !== canvas) stack.insertBefore(canvas, stack.children[index] ?? null);
+      });
+      while (stack.children.length > IMAGE_LAYERS.length) stack.lastChild.remove();
+      showExportLayers();
+    }
+
+    function showExportLayers() {
+      const shown = new Set(visibleLayers(settings.exportImage));
+      for (const name of IMAGE_LAYERS) {
+        const canvas = previewLayers[name]?.canvas;
+        if (canvas) canvas.hidden = !shown.has(name);
+      }
+    }
+
+    /** The PNG at the chosen resolution, made when it's copied or downloaded. */
+    const makeExportImage = () => renderPlotImage(imageInput(), { ...settings.exportImage });
+
+    let previewTimer = null;
+    watch([exportFormat, () => session.step, () => settings.exportImage.labels, () => settings.marginPercent, rows,
+      () => session.markup, () => session.baseline], () => {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(refreshExportPreview, 150);
     }, { deep: true });
+    // The preview element is new each time the Image format is shown.
+    watch(exportStack, (stack) => { if (stack) mountExportPreview(); });
+    // Showing and hiding layers needs no drawing.
+    watch(() => [settings.exportImage.markers, settings.exportImage.baseline, settings.exportImage.markup, settings.exportImage.labels],
+      showExportLayers);
 
     // Keep the selected row visible when a peak is picked on the graph.
     watch(() => ui.selection.at(-1), (id) => nextTick(() => {
@@ -852,7 +916,7 @@ const App = {
       STEPS, X_UNITS, Y_UNITS, SCALE_OPTIONS, INTENSITIES, WIDTHS,
       // actions
       goTo, canEnter, onFileChosen, onDrop, useSample, fit, zoomIn, zoomOut, zoomPercent, scrollTabs, toggleSidebar, hasCanvas, rulersShown,
-      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, markupLayers, layerDrag, onLayerDragStart, onLayerDragOver, onLayerDrop, onLayerDragEnd, toggleCrop, resetCrop, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportImageUrl, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
+      isSelected, clickRow, deleteItems, setPeakField, selectedPoints, commonValue, flagState, setSelectedField, toggleSelectedFlag, selectedMarkup, markupName, markupLayers, layerDrag, onLayerDragStart, onLayerDragOver, onLayerDrop, onLayerDragEnd, toggleCrop, resetCrop, addText, addStructure, updateStructure, onMarkupFileChosen, smilesInput, smilesError, editSmilesError, MARKUP_COLORS, exportStack, assignMenu, assignMenuPosition, openAssignments, setAssignment, formatBand, ASSIGNMENT_SOURCE: SOURCE, sortBy, sortMark, undo, redo,
       EXPORT_COLUMNS, isLastColumn,
       tickName, tickUsed, isActiveTick, axisQuantity, placeholder, fitWarning,
       formatX, formatY, copyExport, downloadExport, openSettings, closeSettings, startResize, resetSidebar,

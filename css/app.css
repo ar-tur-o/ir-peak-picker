@@ -248,4 +248,7 @@ textarea { resize: vertical; }
 .swatches { display: flex; gap: 6px; }
 .swatch { width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
-.export-image { display: block; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.export-image { position: relative; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.export-layer { display: block; width: 100%; height: auto; }
+.export-layer:not(:first-child) { position: absolute; inset: 0; height: 100%; }
+.export-layer[hidden] { display: none; }

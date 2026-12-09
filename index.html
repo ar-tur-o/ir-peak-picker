@@ -47,7 +47,7 @@
 
       <!-- Export: large preview in place of the canvas -->
       <div v-cloak v-if="session.step === 'export'" class="export-view">
-        <img v-if="exportFormat === 'png'" class="export-image" :src="exportImageUrl || undefined" alt="Preview of the exported image">
+        <div v-if="exportFormat === 'png'" ref="exportStack" class="export-image" role="img" aria-label="Preview of the exported image"></div>
         <pre v-else class="export-preview">{{ exportText }}</pre>
       </div>
 
